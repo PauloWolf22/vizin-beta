@@ -1,0 +1,141 @@
+// Peças de interface compartilhadas. Preact + htm sem build.
+import { html, render, useState, useEffect, useRef, useMemo, useCallback } from 'https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/standalone.module.js';
+import * as L from 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
+
+export { html, render, useState, useEffect, useRef, useMemo, useCallback };
+
+export const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const km = (v) => (v == null ? '—' : `${Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`);
+export const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '');
+export const pct = (v) => `${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+
+export const EMOJI_CATEGORIA = {
+  distribuidora: '💧', otica: '👓', padaria: '🥖', mercado: '🛒', farmacia: '💊', restaurante: '🍽️', pet: '🐾', conveniencia: '🏪', outros: '🛍️',
+};
+export const CATEGORIAS = Object.keys(EMOJI_CATEGORIA);
+
+// ---------- Avisos ---------------------------------------------------------
+let mostrarAviso = () => {};
+export const aviso = (msg, tipo = 'ok') => mostrarAviso({ msg, tipo, id: Math.random() });
+export function Avisos() {
+  const [lista, setLista] = useState([]);
+  useEffect(() => {
+    mostrarAviso = (a) => { setLista((l) => [...l, a]); setTimeout(() => setLista((l) => l.filter((x) => x.id !== a.id)), 3800); };
+  }, []);
+  return html`<div class="avisos">${lista.map((a) => html`<div class=${'aviso ' + a.tipo} key=${a.id}>${a.msg}</div>`)}</div>`;
+}
+
+// Executa uma ação da API mostrando erro amigável
+export async function tentar(fn, sucesso) {
+  try { const r = await fn(); if (sucesso) aviso(sucesso); return r; }
+  catch (e) { aviso(e.message || String(e), 'erro'); return undefined; }
+}
+
+// ---------- Componentes ------------------------------------------------------
+export function Modal({ titulo, aoFechar, children, largo }) {
+  useEffect(() => {
+    const esc = (e) => e.key === 'Escape' && aoFechar();
+    addEventListener('keydown', esc); return () => removeEventListener('keydown', esc);
+  }, []);
+  return html`<div class="modal-fundo" onClick=${(e) => e.target === e.currentTarget && aoFechar()}>
+    <div class=${'modal' + (largo ? ' largo' : '')} role="dialog" aria-label=${titulo}>
+      <header><h3>${titulo}</h3><button class="icone" onClick=${aoFechar} aria-label="Fechar">✕</button></header>
+      <div class="modal-corpo">${children}</div>
+    </div></div>`;
+}
+
+export function Foto({ src, emoji = '🛍️', classe = '' }) {
+  return src ? html`<img class=${'foto ' + classe} src=${src} alt="" loading="lazy" />`
+             : html`<div class=${'foto vazia ' + classe}><span>${emoji}</span></div>`;
+}
+
+export function Estrelas({ valor, aoEscolher }) {
+  return html`<span class="estrelas">${[1, 2, 3, 4, 5].map((n) => html`<button type="button" class=${n <= valor ? 'on' : ''}
+    onClick=${() => aoEscolher && aoEscolher(n)} aria-label=${n + ' estrelas'}>★</button>`)}</span>`;
+}
+
+export function Vazio({ icone = '🫥', titulo, children }) {
+  return html`<div class="vazio"><div class="vazio-icone">${icone}</div><strong>${titulo}</strong><p>${children}</p></div>`;
+}
+
+// ---------- Imagens: reduz e converte para WebP no próprio aparelho ------------
+export async function comprimirImagem(arquivo, lado = 1200, qualidade = 0.82) {
+  const bmp = await createImageBitmap(arquivo);
+  const esc = Math.min(1, lado / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * esc), h = Math.round(bmp.height * esc);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  return new Promise((ok) => cv.toBlob(ok, 'image/webp', qualidade));
+}
+
+// ---------- Mapa (Leaflet + OpenStreetMap) ---------------------------------------
+const pino = (cor, texto) => L.divIcon({
+  className: 'pino-wrap', iconSize: [30, 30], iconAnchor: [15, 28],
+  html: `<div class="pino" style="--c:${cor}"><span>${texto || ''}</span></div>`,
+});
+
+export function Mapa({ centro, zoom = 14, marcadores = [], circulos = [], linhas = [], poligonos = [], aoClicar, altura = 260 }) {
+  const ref = useRef(null);
+  const mapa = useRef(null);
+  const camada = useRef(null);
+  const clique = useRef(aoClicar);
+  clique.current = aoClicar;
+
+  useEffect(() => {
+    const m = L.map(ref.current, { zoomControl: true, attributionControl: true }).setView([centro.lat, centro.lng], zoom);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
+    camada.current = L.layerGroup().addTo(m);
+    m.on('click', (e) => clique.current && clique.current({ lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6) }));
+    mapa.current = m;
+    const t = setTimeout(() => m.invalidateSize(), 50);
+    return () => { clearTimeout(t); m.remove(); };
+  }, []);
+
+  useEffect(() => {
+    const g = camada.current; if (!g) return;
+    g.clearLayers();
+    poligonos.forEach((p) => L.polygon(p.pontos, { color: p.cor || '#B8F34A', weight: 1.5, fillOpacity: 0.04 }).addTo(g));
+    circulos.forEach((c) => L.circle([c.lat, c.lng], { radius: c.raioKm * 1000, color: c.cor, weight: 1, fillOpacity: 0.08, dashArray: '4 4' }).addTo(g));
+    linhas.forEach((l) => L.polyline(l.pontos.map((p) => [p.lat, p.lng]), { color: l.cor, weight: 3, dashArray: '6 6' }).addTo(g));
+    marcadores.forEach((mk) => {
+      const x = L.marker([mk.lat, mk.lng], { icon: pino(mk.cor || '#B8F34A', mk.icone) }).addTo(g);
+      if (mk.rotulo) x.bindTooltip(mk.rotulo);
+    });
+  }, [JSON.stringify(marcadores), JSON.stringify(circulos), JSON.stringify(linhas), JSON.stringify(poligonos)]);
+
+  return html`<div class="mapa" ref=${ref} style=${`height:${altura}px`}></div>`;
+}
+
+// Hook: recarrega dados quando qualquer coisa muda (outra aba, tempo real)
+export function useDados(api, carregar, deps = []) {
+  const [dados, setDados] = useState(undefined);   // undefined = carregando; null = não existe
+  const [versao, setVersao] = useState(0);
+  useEffect(() => api.ouvir(() => setVersao((v) => v + 1)), []);
+  useEffect(() => {
+    let vivo = true;
+    Promise.resolve(carregar()).then((d) => vivo && setDados(d)).catch((e) => aviso(e.message, 'erro'));
+    return () => { vivo = false; };
+  }, [versao, ...deps]);
+  return [dados, () => setVersao((v) => v + 1)];
+}
+
+export const minutos = (iso) => (iso ? Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)) : 0);
+
+// Re-renderiza a cada segundo (contagens regressivas)
+export function useRelogio(ms = 1000) {
+  const [, set] = useState(0);
+  useEffect(() => { const t = setInterval(() => set((v) => v + 1), ms); return () => clearInterval(t); }, []);
+}
+
+export function LinhaTempo({ eventos }) {
+  const NOMES = { aguardando_loja: 'Pedido enviado', em_preparo: 'Loja aceitou', pronto: 'Pronto', em_entrega: 'Saiu para entrega', entregue: 'Entregue',
+    oferta_enviada: 'Oferta enviada', oferta_recusada: 'Entregador recusou', entregador_atribuido: 'Entregador aceitou', entregador_desistiu: 'Entregador desistiu',
+    intervencao: 'Sem entregador: operador acionado', atribuicao_manual: 'Atribuído pelo operador', pagamento_confirmado: 'Pagamento confirmado',
+    falha_entrega: 'Entrega não realizada', cancelado: 'Cancelado', recusado: 'Recusado', ocorrencia: 'Ocorrência aberta' };
+  const det = (e) => {
+    const d = e.dados || {};
+    if (e.tipo === 'oferta_enviada') return Array.isArray(d.entregadores) ? (d.entregadores.length ? `rodada ${d.rodada + 1}: ${d.entregadores.join(', ')}` : `rodada ${d.rodada + 1}: ninguém elegível`) : `rodada ${d.rodada + 1}`;
+    return d.entregador || d.motivo || d.recebedor || (d.previsao_min ? `previsão ${d.previsao_min} min` : '') || '';
+  };
+  return html`<ul class="linha-tempo">${eventos.map((e) => html`<li><time>${hora(e.criado_em)}</time><span>${NOMES[e.tipo] || e.tipo}${det(e) ? ' · ' + det(e) : ''}</span></li>`)}</ul>`;
+}

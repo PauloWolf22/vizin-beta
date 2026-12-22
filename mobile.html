@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VIZIN · visualização no celular</title>
+  <link rel="icon" href="img/simbolo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" />
+  <style>
+    /* Página só para validar o layout: mostra o site dentro de um celular de 390×844 (tamanho do iPhone 14).
+       Abrir direto no celular também funciona: o site já se adapta sozinho. */
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: Geist, system-ui, sans-serif; background: #0b1526; color: #F4F7F2; display: grid; place-items: center; gap: 18px; padding: 24px 12px; }
+    body.claro { background: #e8ede3; color: #101D32; }
+    header { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    header strong { margin-right: 8px; }
+    a, button { font: 600 .85rem Geist, system-ui; padding: .6em 1.1em; border-radius: 999px; border: 1px solid rgba(127, 140, 150, .35); background: transparent; color: inherit; cursor: pointer; text-decoration: none; }
+    button.on { background: #B8F34A; color: #101D32; border-color: #B8F34A; }
+    select { font: inherit; padding: .55em .9em; border-radius: 999px; background: transparent; color: inherit; border: 1px solid rgba(127, 140, 150, .35); }
+    .aparelho { width: calc(var(--w) + 24px); height: calc(var(--h) + 24px); padding: 12px; border-radius: 56px; background: #05080e; box-shadow: 0 0 0 2px #2a3646, 0 40px 90px -30px rgba(0, 0, 0, .7); position: relative; }
+    iframe { width: var(--w); height: var(--h); border: 0; border-radius: 44px; background: #0b1526; display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>VIZIN · celular</strong>
+    <button data-tema="escuro">Escuro</button><button data-tema="claro">Claro</button>
+    <select id="tam" aria-label="Tamanho da tela">
+      <option value="390x844">iPhone 14 · 390×844</option>
+      <option value="375x667">iPhone SE · 375×667</option>
+      <option value="360x780">Android · 360×780</option>
+      <option value="430x932">iPhone Pro Max · 430×932</option>
+    </select>
+    <a href="./" target="_blank">Abrir versão desktop ↗</a>
+  </header>
+  <div class="aparelho" id="ap"><iframe id="tela" title="Site VIZIN no celular"></iframe></div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    let tema = q.get('tema') || localStorage.getItem('vizin-tema') || 'escuro';
+    const ap = document.getElementById('ap'), tela = document.getElementById('tela'), tam = document.getElementById('tam');
+    const aplicar = () => {
+      const [w, h] = tam.value.split('x');
+      ap.style.setProperty('--w', w + 'px'); ap.style.setProperty('--h', h + 'px');
+      document.body.classList.toggle('claro', tema === 'claro');
+      document.querySelectorAll('[data-tema]').forEach((b) => b.classList.toggle('on', b.dataset.tema === tema));
+      tela.src = './?tema=' + tema + (q.get('hash') ? '#' + q.get('hash') : '');
+    };
+    document.querySelectorAll('[data-tema]').forEach((b) => b.onclick = () => { tema = b.dataset.tema; aplicar(); });
+    tam.onchange = aplicar;
+    aplicar();
+  </script>
+</body>
+</html>

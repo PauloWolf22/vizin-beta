@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VIZIN · desktop e celular lado a lado</title>
+  <link rel="icon" href="img/simbolo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" />
+  <style>
+    /* Página só para validar o layout: desktop (1440×900, em escala) e celular (390×844) ao mesmo tempo. */
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: Geist, system-ui, sans-serif; background: #0b1526; color: #F4F7F2; padding: 20px; }
+    body.claro { background: #e8ede3; color: #101D32; }
+    header { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+    header strong { margin-right: 8px; }
+    a, button { font: 600 .85rem Geist, system-ui; padding: .6em 1.1em; border-radius: 999px; border: 1px solid rgba(127, 140, 150, .35); background: transparent; color: inherit; cursor: pointer; text-decoration: none; }
+    button.on { background: #B8F34A; color: #101D32; border-color: #B8F34A; }
+    main { display: flex; gap: 28px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+    figure { margin: 0; display: grid; gap: 10px; justify-items: center; }
+    figcaption { font-size: .85rem; opacity: .7; }
+    .tela-d { width: calc(1440px * var(--e)); height: calc(900px * var(--e)); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgba(127, 140, 150, .3), 0 30px 70px -30px rgba(0, 0, 0, .6); }
+    .tela-d iframe { width: 1440px; height: 900px; border: 0; transform: scale(var(--e)); transform-origin: 0 0; }
+    .aparelho { padding: 10px; border-radius: 50px; background: #05080e; box-shadow: 0 0 0 2px #2a3646; }
+    .aparelho iframe { width: 390px; height: 844px; border: 0; border-radius: 40px; display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>VIZIN · desktop e celular</strong>
+    <button data-tema="escuro">Escuro</button><button data-tema="claro">Claro</button>
+    <a href="./" target="_blank">Desktop em tela cheia ↗</a>
+    <a href="mobile.html" target="_blank">Celular ↗</a>
+  </header>
+  <main>
+    <figure><div class="tela-d" id="d"><iframe id="fd" title="Desktop"></iframe></div><figcaption>Desktop · 1440×900</figcaption></figure>
+    <figure><div class="aparelho"><iframe id="fm" title="Celular"></iframe></div><figcaption>Celular · 390×844</figcaption></figure>
+  </main>
+  <script>
+    let tema = new URLSearchParams(location.search).get('tema') || localStorage.getItem('vizin-tema') || 'escuro';
+    const escala = () => document.getElementById('d').style.setProperty('--e', Math.min(0.62, Math.max(0.3, (innerWidth - 500) / 1440)).toFixed(3));
+    const aplicar = () => {
+      document.body.classList.toggle('claro', tema === 'claro');
+      document.querySelectorAll('[data-tema]').forEach((b) => b.classList.toggle('on', b.dataset.tema === tema));
+      document.getElementById('fd').src = './?tema=' + tema; document.getElementById('fm').src = './?tema=' + tema;
+    };
+    document.querySelectorAll('[data-tema]').forEach((b) => b.onclick = () => { tema = b.dataset.tema; aplicar(); });
+    addEventListener('resize', escala); escala(); aplicar();
+  </script>
+</body>
+</html>
