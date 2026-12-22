@@ -6,3 +6,4 @@ export const MODO = SUPABASE_URL ? 'supabase' : 'demo';
 export const NOME_APP = 'VIZIN';
 export const SLOGAN = 'Seu bairro em movimento.';
 export const BETA = true;   // versão beta de demonstração: mostra o selo "Beta" (desligue quando for para produção)
+export const PAGAMENTO_TESTE = true;   // beta: mostra o simulador de pagamento pelo app, sempre marcado como TESTE (nunca em produção)

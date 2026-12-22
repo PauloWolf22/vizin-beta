@@ -61,6 +61,10 @@ function Sistema({ usuario }) {
   const visiveis = PAPEIS.filter(([p]) => p !== 'operador' || usuario.papeis.includes('operador'));
   const zona = api.zonaDoPonto(usuario.local);
   const sair = async () => { await api.sair(); location.hash = ''; };
+  // contador de mensagens não lidas + aviso quando chega uma nova
+  const [naoLidas, setNaoLidas] = useState(() => api.naoLidas?.() || 0);
+  const ultimas = useRef(naoLidas);
+  useEffect(() => api.ouvir(() => { const n = api.naoLidas?.() || 0; if (n > ultimas.current) aviso('💬 Nova mensagem no chat do pedido'); ultimas.current = n; setNaoLidas(n); }), [usuario.id]);
   return html`
     <div class="vz vz-sistema">
     <div class="vz-aurora" aria-hidden="true"><i /><i /><i /></div>
@@ -72,6 +76,7 @@ function Sistema({ usuario }) {
       </a>
       <nav class="papeis">${visiveis.map(([p, t, i]) => html`<button class=${papel === p ? 'on' : ''} onClick=${() => setPapel(p)}><span>${i}</span>${t}</button>`)}</nav>
       <div class="conta">
+        ${naoLidas > 0 && html`<span class="selo-contador topo-chat" title="Mensagens não lidas">💬 ${naoLidas}</span>`}
         ${api.modo === 'demo'
           ? html`<select class="troca-usuario" onChange=${(e) => api.entrar(e.target.value)} title="Trocar de usuário (demonstração)">
               ${api.usuariosDemo().map((u) => html`<option value=${u.id} selected=${u.id === usuario.id}>${u.nome}</option>`)}</select>`

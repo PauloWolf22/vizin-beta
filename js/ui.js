@@ -96,7 +96,7 @@ export function Mapa({ centro, zoom = 14, marcadores = [], circulos = [], linhas
     g.clearLayers();
     poligonos.forEach((p) => L.polygon(p.pontos, { color: p.cor || '#B8F34A', weight: 1.5, fillOpacity: 0.04 }).addTo(g));
     circulos.forEach((c) => L.circle([c.lat, c.lng], { radius: c.raioKm * 1000, color: c.cor, weight: 1, fillOpacity: 0.08, dashArray: '4 4' }).addTo(g));
-    linhas.forEach((l) => L.polyline(l.pontos.map((p) => [p.lat, p.lng]), { color: l.cor, weight: 3, dashArray: '6 6' }).addTo(g));
+    linhas.forEach((l) => L.polyline(l.pontos.map((p) => [p.lat, p.lng]), { color: l.cor, weight: l.solida ? 4 : 3, dashArray: l.solida ? null : '6 6' }).addTo(g));
     marcadores.forEach((mk) => {
       const x = L.marker([mk.lat, mk.lng], { icon: pino(mk.cor || '#B8F34A', mk.icone) }).addTo(g);
       if (mk.rotulo) x.bindTooltip(mk.rotulo);

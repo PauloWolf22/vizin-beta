@@ -87,11 +87,21 @@ function Indicadores({ api }) {
 function Cadastros({ api }) {
   const [c] = useDados(api, () => api.cadastros());
   const [editar, setEditar] = useState(null);
+  const [dados, setDados] = useState(null);
   if (!c) return html`<div class="carregando">Carregando…</div>`;
   const botoes = (tipo, x) => html`<div class="acoes">
     ${x.status !== 'aprovado' && html`<button class="pri pequeno" onClick=${() => tentar(() => api.opStatus(tipo, x.id, 'aprovado'), 'Aprovado')}>Aprovar</button>`}
     ${x.status === 'pendente' && html`<button class="perigo pequeno" onClick=${() => { const m = prompt('Motivo da recusa:'); if (m) tentar(() => api.opStatus(tipo, x.id, 'recusado', m), 'Recusado'); }}>Recusar</button>`}
     ${x.status === 'aprovado' && html`<button class="link vermelho" onClick=${() => { const m = prompt('Motivo da suspensão:'); if (m) tentar(() => api.opStatus(tipo, x.id, 'suspenso', m), 'Suspenso'); }}>Suspender</button>`}</div>`;
+  const ST = { incompleto: 'incompleto', aguardando_verificacao: 'aguardando verificação', em_analise: 'em análise', aprovado: 'aprovado', recusado: 'recusado', bloqueado: 'bloqueado' };
+  const comMotivo = (id, status, pergunta) => { const m = prompt(pergunta); if (m) tentar(() => api.opStatus('entregador', id, status, m), 'Status atualizado'); };
+  const botoesEnt = (x) => html`<div class="acoes">
+    ${['incompleto', 'aguardando_verificacao'].includes(x.status) && html`<button class="sec pequeno" onClick=${() => tentar(() => api.opStatus('entregador', x.id, 'em_analise'), 'Em análise')}>Analisar</button>`}
+    ${['aguardando_verificacao', 'em_analise', 'recusado'].includes(x.status) && html`<button class="pri pequeno" onClick=${() => tentar(() => api.opStatus('entregador', x.id, 'aprovado'), 'Aprovado')}>Aprovar</button>`}
+    ${['aguardando_verificacao', 'em_analise', 'incompleto'].includes(x.status) && html`<button class="perigo pequeno" onClick=${() => comMotivo(x.id, 'recusado', 'Motivo da recusa (o entregador verá):')}>Recusar</button>`}
+    ${x.status !== 'bloqueado' && html`<button class="link vermelho" onClick=${() => comMotivo(x.id, 'bloqueado', 'Motivo do bloqueio:')}>Bloquear</button>`}
+    ${x.status === 'bloqueado' && html`<button class="link" onClick=${() => tentar(() => api.opStatus('entregador', x.id, 'em_analise'), 'Desbloqueado: volta para análise')}>Desbloquear</button>`}
+    <button class="link" onClick=${() => setDados(x)}>Dados</button></div>`;
   return html`
     <h4>Empresas</h4>
     <table class="tabela"><thead><tr><th>Empresa</th><th>Dono</th><th>Lojas</th><th>Status</th><th class="num">Assinatura</th><th class="num">Comissão</th><th></th></tr></thead><tbody>
@@ -108,9 +118,13 @@ function Cadastros({ api }) {
       ${c.entregadores.map((e) => html`<tr><td>${e.nome}</td><td>${R.ICONE_MODALIDADE[e.modalidade]} ${R.NOME_MODALIDADE[e.modalidade]}${e.placa ? ' · ' + e.placa : ''}</td>
         <td>${e.docs.map((d) => html`<span class=${'selo ' + (d.status === 'aprovado' ? 'verde' : 'amarelo')} title=${d.status}>${d.tipo.replace('_', ' ')}</span>`)}
           ${e.docs.some((d) => d.status === 'pendente') && html`<button class="link" onClick=${() => Promise.all(e.docs.filter((d) => d.status === 'pendente').map((d) => api.opStatus('documento', d.id, 'aprovado')))}>aprovar docs</button>`}</td>
-        <td>${e.entregas_concluidas}</td><td>${e.status}${e.motivo_status ? html`<br /><small class="dica">${e.motivo_status}</small>` : ''}</td><td>${botoes('entregador', e)}</td></tr>`)}
+        <td>${e.entregas_concluidas}</td><td>${ST[e.status] || e.status}${e.motivo_status ? html`<br /><small class="dica">${e.motivo_status}</small>` : ''}</td><td>${botoesEnt(e)}</td></tr>`)}
     </tbody></table>
-    ${editar && html`<${Contrato} api=${api} o=${editar} fechar=${() => setEditar(null)} />`}`;
+    ${editar && html`<${Contrato} api=${api} o=${editar} fechar=${() => setEditar(null)} />`}
+    ${dados && html`<${Modal} titulo=${'Cadastro · ' + dados.nome} aoFechar=${() => setDados(null)}>
+      <p class="dica">Dados pessoais visíveis só para a operação VIZIN (LGPD). Clientes e lojas nunca veem.</p>
+      ${dados.dados ? html`<dl class="resumo">${[['Nome completo', 'nome_completo'], ['CPF', 'cpf'], ['Nascimento', 'nascimento'], ['Telefone', 'telefone'], ['E-mail', 'email'], ['CEP', 'cep'], ['Endereço', 'logradouro'], ['Número', 'numero'], ['Complemento', 'complemento'], ['Bairro', 'bairro'], ['Cidade', 'cidade']].map(([t, k]) => html`<dt>${t}</dt><dd>${dados.dados[k] || '—'}</dd>`)}</dl>`
+        : html`<p>Sem dados pessoais registrados.</p>`}<//>`}`;
 }
 
 function Contrato({ api, o, fechar }) {
@@ -145,7 +159,8 @@ function Zonas({ api }) {
   const [texto, setTexto] = useState(JSON.stringify(z.regras, null, 2));
   const [status, setStatus] = useState(z.status);
   useEffect(() => { setTexto(JSON.stringify(z.regras, null, 2)); setStatus(z.status); }, [id]);
-  const r = z.regras;
+  let r = z.regras; try { r = JSON.parse(texto); } catch { }
+  const limite = (m, k, v) => { const j = JSON.parse(texto); j[k][m] = +v; setTexto(JSON.stringify(j, null, 2)); };
   return html`<div class="grade-2">
     <div class="caixa">
       <div class="chips">${zonas.map((x) => html`<button class=${x.id === id ? 'on' : ''} onClick=${() => setId(x.id)}>${x.nome}</button>`)}</div>
@@ -164,9 +179,12 @@ function Zonas({ api }) {
         <dt>Novato</dt><dd>até ${brl(r.novato.valor_maximo)} nas primeiras ${r.novato.entregas} entregas</dd>
         <dt>Prazo de aceite da loja</dt><dd>${r.loja.prazo_aceite_min} min (alerta)</dd>
       </dl>
-      <table class="tabela"><thead><tr><th>Modalidade</th><th class="num">Até km</th><th class="num">Carga</th><th class="num">Raio busca</th></tr></thead><tbody>
+      <h4>Limites por modalidade</h4><p class="dica">Edite e clique em "Salvar zona". A pé: ${r.a_pe?.exige_pagamento_app !== false ? 'só com pagamento pelo app aprovado' : 'sem exigência de pagamento pelo app'}. Distância medida pela rota real quando disponível.</p>
+      <table class="tabela"><thead><tr><th>Modalidade</th><th class="num">Até km</th><th class="num">Carga kg</th><th class="num">Raio busca km</th></tr></thead><tbody>
         ${R.MODALIDADES.map((m) => html`<tr class=${r.modalidades_ativas.includes(m) ? '' : 'dica'}><td>${R.ICONE_MODALIDADE[m]} ${R.NOME_MODALIDADE[m]}${r.modalidades_ativas.includes(m) ? '' : ' (desligada)'}</td>
-          <td class="num">${r.limite_km[m]}</td><td class="num">${r.carga_max_kg[m]} kg</td><td class="num">${r.raio_busca_km[m]} km</td></tr>`)}
+          <td class="num"><input class="num-curto" type="number" step="0.1" min="0" value=${r.limite_km[m]} onInput=${(e) => limite(m, 'limite_km', e.target.value)} aria-label=${'Distância máxima ' + R.NOME_MODALIDADE[m]} /></td>
+          <td class="num"><input class="num-curto" type="number" step="0.5" min="0" value=${r.carga_max_kg[m]} onInput=${(e) => limite(m, 'carga_max_kg', e.target.value)} aria-label=${'Carga máxima ' + R.NOME_MODALIDADE[m]} /></td>
+          <td class="num"><input class="num-curto" type="number" step="0.1" min="0" value=${r.raio_busca_km[m]} onInput=${(e) => limite(m, 'raio_busca_km', e.target.value)} aria-label=${'Raio de busca ' + R.NOME_MODALIDADE[m]} /></td></tr>`)}
       </tbody></table>
     </div>
   </div>`;

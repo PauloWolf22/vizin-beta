@@ -4,6 +4,7 @@
 // As regras de estado espelham supabase/migrations/002_regras.sql.
 
 import * as R from '../regras.js';
+import { PAGAMENTO_TESTE } from '../config.js';
 
 const DB = 'vizin-demo';
 const CANAL = new BroadcastChannel('vizin-demo');
@@ -28,7 +29,7 @@ const avisar = () => ouvintes.forEach((cb) => cb());
 
 async function transacao(fn) {
   return navigator.locks.request('vizin-db', async () => {
-    S = (await ler()) || semente();
+    S = (await ler()) || semente(); migrar(S);
     const r = await fn(S);
     await gravar(S);
     CANAL.postMessage('mudou');
@@ -57,6 +58,68 @@ const CAPAS = { 'l-dist': 'img/distribuidora.jpg', 'l-padaria': 'img/comercio.jp
 function aplicarCapas(s) {
   let mudou = false;
   for (const l of s.lojas) if (!l.capa_path && CAPAS[l.id]) { l.capa_path = CAPAS[l.id]; mudou = true; }
+  return mudou;
+}
+
+// ---------- migração dos dados (evolução do beta, idempotente) -------------------------
+// Converte dados já gravados no navegador sem apagar nada. Espelho de supabase/migrations/006_evolucao_beta.sql.
+function migrar(s) {
+  let mudou = false;
+  const feito = (k) => { s.migracoes ||= []; if (s.migracoes.includes(k)) return true; s.migracoes.push(k); mudou = true; return false; };
+  for (const k of ['cupons', 'usos_cupom', 'mensagens', 'maquininhas', 'webhooks']) if (!Array.isArray(s[k])) { s[k] = []; mudou = true; }
+  if (!s.rastros) { s.rastros = {}; mudou = true; }
+  for (const c of s.categorias) if (c.ativa === undefined) { c.ativa = true; mudou = true; }
+  for (const l of s.lojas) {
+    if (l.aceita_a_pe === undefined) { l.aceita_a_pe = true; mudou = true; }
+    if (l.aceita_pagamento_app === undefined) { l.aceita_pagamento_app = true; mudou = true; }
+  }
+  for (const p of s.produtos) if (!Array.isArray(p.variacoes)) { p.variacoes = []; mudou = true; }
+  // pagamentos: pendente/confirmado/estornado → aguardando/aprovado/reembolsado, com origem e histórico
+  const MAPA = { pendente: 'aguardando', confirmado: 'aprovado', estornado: 'reembolsado' };
+  for (const pg of s.pagamentos) {
+    if (MAPA[pg.status]) { pg.status = MAPA[pg.status]; mudou = true; }
+    if (!pg.origem) { pg.origem = R.ehOnline(pg.metodo) ? 'app' : 'loja'; pg.forma = pg.metodo; pg.historico = pg.historico || []; mudou = true; }
+  }
+  // entregador: pendente → aguardando verificação; dados pessoais completos
+  for (const e of s.entregadores) {
+    if (e.status === 'pendente') { e.status = 'aguardando_verificacao'; mudou = true; }
+    if (e.status === 'suspenso') { e.status = 'bloqueado'; mudou = true; }
+  }
+  if (!feito('a_pe-ativo')) for (const z of s.zonas) {
+    if (!z.regras.modalidades_ativas.includes('a_pe')) z.regras.modalidades_ativas.unshift('a_pe');
+    z.regras.a_pe ||= { exige_pagamento_app: true };
+  }
+  // entregadora a pé: o diferencial do VIZIN precisa de alguém aprovado para o teste ponta a ponta
+  if (!feito('entregador-a-pe') && !s.usuarios.some((u) => u.id === 'u-marta')) {
+    s.usuarios.push({ id: 'u-marta', nome: 'Marta (a pé)', grupo: 'Entregadores', telefone: '(61) 9 0000-0000', operador: false, local: { lat: -15.8135, lng: -48.0595 }, endereco: '' });
+    s.entregadores.push({ id: 'u-marta', zona_id: 'z-tag-norte', modalidade: 'a_pe', placa: null, status: 'aprovado', motivo_status: null, online: false, local: null,
+      entregas_concluidas: 22, idade_verificada: true, termos_versao: 'v1', termos_aceitos_em: agora(), dados: { cpf: '***.***.***-00', nascimento: '1990-03-10', bairro: 'Taguatinga Norte', cidade: 'Brasília' },
+      documentos: [{ id: uid(), tipo: 'documento_foto', path: null, status: 'aprovado' }, { id: uid(), tipo: 'selfie', path: null, status: 'aprovado' }, { id: uid(), tipo: 'comprovante_residencia', path: null, status: 'aprovado' }], criado_em: agora() });
+  }
+  // catálogo da distribuidora com categorias próprias (energéticos, chocolates, vinhos) e um produto com variações
+  if (!feito('catalogo-distribuidora') && s.lojas.some((l) => l.id === 'l-dist')) {
+    const nova = (nome) => { const ja = s.categorias.find((c) => c.loja_id === 'l-dist' && R.normalizarNome(c.nome) === R.normalizarNome(nome)); if (ja) return ja.id;
+      const c = { id: uid(), loja_id: 'l-dist', nome, ordem: s.categorias.filter((x) => x.loja_id === 'l-dist').length, ativa: true }; s.categorias.push(c); return c.id; };
+    const prod = (cat, nome, preco, peso, extra = {}) => { if (s.produtos.some((p) => p.loja_id === 'l-dist' && p.nome === nome)) return;
+      s.produtos.push({ id: uid(), loja_id: 'l-dist', categoria_id: cat, nome, descricao: '', preco, preco_promocional: null, peso_kg: peso, restricao: null, disponivel: true, estoque: null, ordem: 0, imagens: [], variacoes: [], ...extra }); };
+    const cEn = nova('Energéticos'), cCh = nova('Chocolates'), cVi = nova('Vinhos');
+    prod(cEn, 'Energético', 8, 0.3, { estoque: 40, variacoes: [{ id: uid(), nome: 'Lata 269 ml', preco: 8 }, { id: uid(), nome: 'Lata 473 ml', preco: 12 }] });
+    prod(cCh, 'Chocolate ao leite 90 g', 7.5, 0.1, { estoque: 25 });
+    prod(cCh, 'Bombom sortido (caixa)', 16, 0.3);
+    prod(cVi, 'Vinho tinto seco 750 ml', 45, 1.3, { restricao: 'alcool', preco_promocional: 39.9 });
+  }
+  if (!feito('cupons-exemplo')) {
+    const cup = (loja_id, codigo, tipo, valor, extra = {}) => s.cupons.push({ id: uid(), loja_id, codigo, tipo, valor, pedido_minimo: 0, desconto_maximo: null, inicio: null, fim: null,
+      limite_total: null, limite_por_cliente: null, ativo: true, custeio: 'loja', pct_loja: 100, usos: 0, criado_em: agora(), ...extra });
+    if (s.lojas.some((l) => l.id === 'l-dist')) {
+      cup('l-dist', 'VIZIN10', 'percentual', 10, { desconto_maximo: 15 });
+      cup('l-dist', 'PRIMEIRACOMPRA', 'fixo', 10, { pedido_minimo: 30, limite_por_cliente: 1 });
+      cup('l-dist', 'FRETEGRATIS', 'frete_gratis', 0, { pedido_minimo: 20, custeio: 'dividido', pct_loja: 50 });
+    }
+    if (s.lojas.some((l) => l.id === 'l-padaria')) cup('l-padaria', 'PAOQUENTE', 'percentual', 5);
+  }
+  if (!feito('maquininha-exemplo') && s.lojas.some((l) => l.id === 'l-dist'))
+    s.maquininhas.push({ id: uid(), loja_id: 'l-dist', identificacao: 'Maquininha 01', serial: 'SN-0001', status: 'disponivel', entregador_id: null, historico: [{ em: agora(), acao: 'cadastro', por: 'Sistema', obs: 'Exemplo do beta' }] });
   return mudou;
 }
 
@@ -143,7 +206,7 @@ function semente() {
   ];
   const s = { versao: 2, zonas: [tn, ts], usuarios, organizacoes, membros, lojas, categorias, produtos, entregadores,
     pedidos: [], entregas: [], ofertas: [], eventos: [], pagamentos: [], lancamentos: [], repasses: [], ocorrencias: [], fotos: {}, seq: 1000 };
-  adicionarTeste(s); aplicarCapas(s);
+  adicionarTeste(s); aplicarCapas(s); migrar(s);
   return s;
 }
 
@@ -173,6 +236,113 @@ function pedidoDaLoja(id) {
   if (!p || !(ehMembro(p.organizacao_id) || ehOperador())) falha('Pedido não encontrado');
   return p;
 }
+const pagamentoDo = (pedidoId) => S.pagamentos.find((x) => x.pedido_id === pedidoId);
+const historicoPg = (pg, acao, extra = {}) => { pg.historico ||= []; pg.historico.push({ em: agora(), acao, por: usuarioId, por_nome: nome(usuarioId) || 'Sistema', ...extra }); };
+const lojaDoUsuario = (lojaId, papeis) => { const l = lojaPorId(lojaId); if (!l || !ehMembro(l.organizacao_id, papeis)) falha('Sem permissão nesta loja'); return l; };
+const FIM_ENTREGA = ['concluida', 'falhou', 'cancelada'];
+// encerra o compartilhamento de localização quando a entrega acaba (concluída, falhou, cancelada)
+function encerrarRastro(entregaId) { const r = S.rastros[entregaId]; if (r && r.compartilhando) { r.compartilhando = false; r.encerrado_em = agora(); } }
+// devolve o uso do cupom quando o pedido não vai adiante (cancelado, recusado, pagamento recusado e cancelado)
+function liberarCupom(ped) {
+  const u = S.usos_cupom.find((x) => x.pedido_id === ped.id && !x.liberado);
+  if (!u) return; u.liberado = true; const c = S.cupons.find((x) => x.id === u.cupom_id); if (c) c.usos = Math.max(0, c.usos - 1);
+}
+
+// cria (ou renomeia) categoria da loja sem duplicar: "Energéticos" = "energeticos" = " ENERGÉTICOS "
+function criarOuEditarCategoria(c) {
+  lojaDoUsuario(c.loja_id, ['dono', 'gerente']);
+  const nomeLimpo = R.limparNome(c.nome);
+  if (!nomeLimpo) falha('Informe o nome da categoria');
+  if (nomeLimpo.length > 40) falha('Nome da categoria com até 40 caracteres');
+  const chave = R.normalizarNome(nomeLimpo);
+  const igual = S.categorias.find((x) => x.loja_id === c.loja_id && x.id !== c.id && R.normalizarNome(x.nome) === chave);
+  const atual = c.id && S.categorias.find((x) => x.id === c.id);
+  if (atual) {
+    if (atual.loja_id !== c.loja_id) falha('Categoria de outra loja');
+    if (igual) falha(`Já existe a categoria "${igual.nome}" nesta loja`);
+    atual.nome = nomeLimpo; return atual;
+  }
+  if (igual) { igual.ativa = true; return igual; }   // criar de novo uma que já existe: reaproveita (e reativa)
+  const nova = { id: uid(), loja_id: c.loja_id, nome: nomeLimpo, ordem: S.categorias.filter((x) => x.loja_id === c.loja_id).length, ativa: true };
+  S.categorias.push(nova); return nova;
+}
+// ---------- cadastro do entregador ---------------------------------------------------
+function cpfValido(c) {
+  const d = String(c || '').replace(/\D/g, ''); if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+  const dv = (n) => { let s = 0; for (let i = 0; i < n; i++) s += +d[i] * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === +d[9] && dv(10) === +d[10];
+}
+// valida e devolve só o que é guardado. CPF: só os 2 últimos dígitos ficam aqui (no Supabase, o completo vai para private.entregador_dados).
+function validarDadosEntregador(d, exigeCpf) {
+  const t = (v) => String(v || '').trim();
+  if (t(d.nome_completo).split(' ').length < 2) falha('Informe o nome completo');
+  if (exigeCpf && !cpfValido(d.cpf)) falha('CPF inválido');
+  if (t(d.telefone).replace(/\D/g, '').length < 10) falha('Telefone com DDD');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t(d.email))) falha('E-mail inválido');
+  if (!d.nascimento) falha('Informe a data de nascimento');
+  if ((Date.now() - Date.parse(d.nascimento)) / 31557600000 < 18) falha('É preciso ter 18 anos ou mais');
+  if (t(d.cep).replace(/\D/g, '').length !== 8) falha('CEP com 8 dígitos');
+  for (const [k, n] of [['logradouro', 'Endereço'], ['numero', 'Número'], ['bairro', 'Bairro'], ['cidade', 'Cidade']]) if (!t(d[k])) falha(`Informe: ${n}`);
+  const cpfDig = String(d.cpf || '').replace(/\D/g, '');
+  return { nome_completo: t(d.nome_completo), cpf: cpfDig ? '***.***.***-' + cpfDig.slice(-2) : undefined, telefone: t(d.telefone), email: t(d.email).toLowerCase(), nascimento: d.nascimento,
+    cep: t(d.cep).replace(/\D/g, ''), logradouro: t(d.logradouro), numero: t(d.numero), complemento: t(d.complemento), bairro: t(d.bairro), cidade: t(d.cidade) };
+}
+const DOCS_EXIGIDOS = (mod) => ['documento_foto', 'selfie', 'comprovante_residencia', ...(['moto', 'carro'].includes(mod) ? ['cnh'] : [])];
+// incompleto ↔ aguardando verificação conforme dados e documentos; em análise/aprovado/recusado/bloqueado só a operação muda
+function atualizarStatusCadastro(e) {
+  if (!['incompleto', 'aguardando_verificacao'].includes(e.status)) return;
+  const dadosOk = ['nome_completo', 'telefone', 'email', 'cep', 'logradouro', 'numero', 'bairro', 'cidade'].every((k) => e.dados?.[k]);
+  const docsOk = DOCS_EXIGIDOS(e.modalidade).every((t) => e.documentos.some((d) => d.tipo === t && d.status !== 'recusado'));
+  e.status = dadosOk && docsOk ? 'aguardando_verificacao' : 'incompleto';
+}
+
+// rota real vinda da tela só vale se for plausível: nem menor que a linha reta, nem absurdamente maior
+// (quadras de Brasília têm muito contorno: até 5× a reta + 0,5 km). Em produção a rota é calculada no servidor.
+function rotaPlausivel(reta, rota) { return !!(rota && rota.fonte === 'rota' && rota.km >= reta * 0.95 && rota.km <= reta * 5 + 0.5); }
+
+// itens do carrinho → linhas com preço do catálogo (nunca o preço que veio da tela). Usado na cotação e na criação do pedido.
+function linhasDoCatalogo(lojaId, itens) {
+  return itens.map((i) => {
+      const pr = S.produtos.find((p) => p.id === i.produto_id && p.loja_id === lojaId && p.disponivel) || falha('Produto indisponível');
+      const cat = S.categorias.find((c) => c.id === pr.categoria_id);
+      if (cat && cat.ativa === false) falha(`Produto indisponível: ${pr.nome}`);
+      if (!(i.quantidade >= 1 && Number.isInteger(i.quantidade))) falha('Quantidade inválida');
+      const usado = itens.filter((y) => y.produto_id === pr.id).reduce((s, y) => s + y.quantidade, 0);
+      if (pr.estoque != null && pr.estoque < usado) falha(`Sem estoque suficiente: ${pr.nome}`);
+      let preco = pr.preco_promocional ?? pr.preco, nomeItem = pr.nome;
+      if (pr.variacoes?.length) {
+        const v = pr.variacoes.find((y) => y.id === i.variacao_id) || falha(`Escolha uma opção de ${pr.nome}`);
+        preco = v.preco; nomeItem = `${pr.nome} · ${v.nome}`;
+      }
+      return { produto_id: pr.id, variacao_id: i.variacao_id || null, nome: nomeItem, preco_unit: preco, quantidade: i.quantidade, peso_kg: pr.peso_kg, restricao: pr.restricao, observacao: i.observacao || null };
+  });
+}
+
+// ---------- webhook do provedor de pagamento (simulador TESTE) ---------------------------
+// Em produção: Edge Function recebe o webhook do provedor, confere a assinatura HMAC com o segredo do servidor e chama fn_pagamento_webhook.
+// Aqui a assinatura é simulada com o mesmo formato, e cada evento só é processado uma vez (idempotência por id do evento).
+const SEGREDO_TESTE = 'vizin-beta-teste';
+function assinar(txt) { let h = 2166136261; for (const ch of SEGREDO_TESTE + '|' + txt) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
+function processarWebhook(ev) {
+  if (!ev?.id || ev.assinatura !== assinar(`${ev.id}|${ev.pagamento_id}|${ev.tipo}`)) falha('Webhook recusado: assinatura inválida');
+  if (S.webhooks.some((w) => w.id === ev.id)) return { duplicado: true };   // mesmo evento duas vezes: ignora
+  S.webhooks.push({ id: ev.id, pagamento_id: ev.pagamento_id, tipo: ev.tipo, recebido_em: agora() });
+  const pg = S.pagamentos.find((x) => x.id === ev.pagamento_id) || falha('Pagamento não encontrado');
+  if (pg.origem !== 'app') falha('Webhook só vale para pagamento pelo app');
+  const ped = pedidoPorId(pg.pedido_id);
+  if (ev.tipo === 'pagamento.aprovado') {
+    if (pg.status === 'aprovado') return { duplicado: true };   // segundo aviso de aprovação: não cobra duas vezes
+    if (!['aguardando', 'processando'].includes(pg.status)) falha(`Pagamento ${R.STATUS_PAGAMENTO[pg.status]}: não pode ser aprovado`);
+    pg.status = 'aprovado'; pg.confirmado_em = agora(); historicoPg(pg, 'aprovado', { fonte: 'webhook', evento: ev.id });
+    lancar(ped.id, 'cliente:' + ped.cliente_id, 'vizin:custodia_teste', 'pagamento_app', pg.valor, 'realizado', 'Pagamento pelo app aprovado (TESTE)');
+    if (ped.status === 'aguardando_pagamento') { ped.status = 'aguardando_loja'; evento(ped.id, 'pagamento_aprovado'); evento(ped.id, 'aguardando_loja'); }
+  } else if (ev.tipo === 'pagamento.recusado') {
+    if (!['aguardando', 'processando'].includes(pg.status)) return { ignorado: true };
+    pg.status = 'recusado'; historicoPg(pg, 'recusado', { fonte: 'webhook', evento: ev.id, motivo: ev.motivo || 'Recusado pelo emissor (teste)' });
+    evento(ped.id, 'pagamento_recusado', { motivo: ev.motivo });
+  }
+  return { ok: true };
+}
 
 // ---------- distribuição de ofertas (fn_despachar / processar_ofertas) ------------------
 function despachar(en) {
@@ -185,7 +355,7 @@ function despachar(en) {
   const jaOfertados = new Set(S.ofertas.filter((o) => o.entrega_id === en.id).map((o) => o.entregador_id));
   const candidatos = S.entregadores
     .filter((e) => e.zona_id === ped.zona_id && !ocupados.has(e.id) && !jaOfertados.has(e.id))
-    .map((e) => ({ e, el: R.elegibilidade(e, en, ped, l, r) }))
+    .map((e) => ({ e, el: R.elegibilidade(e, en, { ...ped, _pagamento: pagamentoDo(ped.id) }, l, r) }))
     .filter((c) => c.el.ok)
     .sort((a, b) => a.el.distancia - b.el.distancia)
     .slice(0, r.oferta.grupo);
@@ -239,12 +409,16 @@ function liquidar(ped, fator) {
 function cancelar(ped, motivo, status = 'cancelado') {
   ped.status = status; ped.cancelado_em = agora(); ped.motivo = motivo;
   const en = entregaDoPedido(ped.id);
-  if (en) { en.status = 'cancelada'; S.ofertas.filter((o) => o.entrega_id === en.id && o.status === 'pendente').forEach((o) => { o.status = 'encerrada'; o.respondida_em = agora(); }); }
+  if (en) { en.status = 'cancelada'; encerrarRastro(en.id); S.ofertas.filter((o) => o.entrega_id === en.id && o.status === 'pendente').forEach((o) => { o.status = 'encerrada'; o.respondida_em = agora(); }); }
   for (const it of ped.itens) { const pr = S.produtos.find((x) => x.id === it.produto_id); if (pr && pr.estoque != null) pr.estoque += it.quantidade; }
   for (const pg of S.pagamentos.filter((x) => x.pedido_id === ped.id)) {
-    if (pg.status === 'confirmado') { pg.status = 'estornado'; lancar(ped.id, 'loja:' + ped.loja_id, 'cliente:' + ped.cliente_id, 'reembolso', pg.valor, 'compensacao', 'Reembolso por cancelamento'); }
-    else if (pg.status === 'pendente') pg.status = 'cancelado';
+    if (pg.status === 'aprovado') {
+      pg.status = 'reembolsado'; historicoPg(pg, 'reembolsado', { motivo });
+      lancar(ped.id, pg.origem === 'app' ? 'vizin:custodia_teste' : 'loja:' + ped.loja_id, 'cliente:' + ped.cliente_id, 'reembolso', pg.valor, 'compensacao',
+        pg.origem === 'app' ? 'Reembolso automático do pagamento pelo app (TESTE)' : 'Reembolso a fazer pela loja ao cliente');
+    } else if (['aguardando', 'processando', 'recusado'].includes(pg.status)) { pg.status = 'cancelado'; historicoPg(pg, 'cancelado', { motivo }); }
   }
+  liberarCupom(ped);
   evento(ped.id, status, { motivo });
 }
 
@@ -255,14 +429,32 @@ function verPedido(p, papel) {
     entregador_modalidade: S.entregadores.find((x) => x.id === en.entregador_id)?.modalidade } : null,
     pagamento: S.pagamentos.find((x) => x.pedido_id === p.id), repasse: S.repasses.find((x) => x.pedido_id === p.id),
     eventos: S.eventos.filter((e) => e.pedido_id === p.id), ocorrencias: S.ocorrencias.filter((o) => o.pedido_id === p.id), cliente_nome: nome(p.cliente_id) };
+  base.pagamento_rotulo = R.rotuloPagamento(base.pagamento);
+  base.nao_lidas = S.mensagens.filter((m) => m.pedido_id === p.id && m.autor_id !== usuarioId && !m.lida_por.includes(usuarioId)).length;
+  base.chat_aberto = !!en && ['atribuida', 'coletada'].includes(en.status) && !!en.entregador_id;
+  base.tem_chat = S.mensagens.some((m) => m.pedido_id === p.id) || base.chat_aberto;
+  delete base.rota_pontos;
   if (papel !== 'cliente') delete base.codigo_entrega;
+  if (papel === 'entregador') { base.endereco = { texto: p.endereco.texto }; delete base.pagamento; }   // entregador não vê telefone do cliente nem dados de pagamento
   return base;
 }
+// quem participa do chat de um pedido: o cliente e o entregador da entrega (operador só lê)
+function papelNoChat(p) {
+  if (!p) return null;
+  const en = entregaDoPedido(p.id);
+  if (p.cliente_id === usuarioId) return 'cliente';
+  if (en?.entregador_id === usuarioId) return 'entregador';
+  if (ehOperador()) return 'operador';
+  return null;
+}
+const RETENCAO_CHAT_DIAS = 30;
+// telefone digitado no chat vira "[telefone oculto]" (números pessoais não ficam expostos)
+const ocultarTelefone = (t) => t.replace(/(\+?\(?\d[\d\s().-]{7,}\d)/g, (m) => (m.replace(/\D/g, "").length >= 8 ? "[telefone oculto]" : m));
 
 // ---------- API ---------------------------------------------------------------------
 export const api = {
   modo: 'demo',
-  async iniciar() { S = await ler(); if (!S || S.versao !== 2) { S = semente(); await gravar(S); } else if (adicionarTeste(S) | aplicarCapas(S)) await gravar(S); },
+  async iniciar() { S = await ler(); if (!S || S.versao !== 2) { S = semente(); await gravar(S); } else if (adicionarTeste(S) | aplicarCapas(S) | migrar(S)) await gravar(S); },
   ouvir(cb) { ouvintes.add(cb); return () => ouvintes.delete(cb); },
   async reiniciarDemo() { await transacao((s) => { Object.keys(s).forEach((k) => delete s[k]); Object.assign(s, semente()); }); },
   async tick() {   // em produção: pg_cron chama processar_ofertas()
@@ -304,7 +496,7 @@ export const api = {
       const e = S.entregadores.find((x) => x.id === usuarioId) || falha('Faça o cadastro de entregador primeiro');
       const path = `${usuarioId}/${uid()}.webp`; S.fotos[path] = dataUrl;   // em produção: bucket privado "documentos"
       e.documentos = e.documentos.filter((d) => d.tipo !== tipo);
-      e.documentos.push({ id: uid(), tipo, path, status: 'pendente' });
+      e.documentos.push({ id: uid(), tipo, path, status: 'pendente' }); atualizarStatusCadastro(e);
     });
   },
 
@@ -319,59 +511,114 @@ export const api = {
     return { zona: z, lojas };
   },
   async loja(id) { const l = lojaPorId(id); return l && { ...l, aberta_agora: lojaAbertaAgora(l), organizacao: orgPorId(l.organizacao_id) }; },
+  // catálogo: o cliente vê só categorias ativas e produtos disponíveis delas; a loja (todos) vê tudo, com contagem por categoria
   async catalogo(lojaId, { todos = false } = {}) {
-    return {
-      categorias: S.categorias.filter((c) => c.loja_id === lojaId).sort((a, b) => a.ordem - b.ordem),
-      produtos: S.produtos.filter((p) => p.loja_id === lojaId && (todos || p.disponivel)).sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome)),
-    };
+    const cats = S.categorias.filter((c) => c.loja_id === lojaId && (todos || c.ativa !== false)).sort((a, b) => a.ordem - b.ordem);
+    const ativas = new Set(cats.map((c) => c.id));
+    const produtos = S.produtos.filter((p) => p.loja_id === lojaId && (todos || (p.disponivel && ativas.has(p.categoria_id))))
+      .sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome));
+    return { categorias: cats.map((c) => ({ ...c, produtos: S.produtos.filter((p) => p.categoria_id === c.id).length })), produtos };
   },
-  async cotar(lojaId, itens) {
+  // busca de produtos em todas as lojas visíveis da zona (nome, descrição e nome da categoria da loja)
+  async buscarProdutos(termo) {
+    const x = eu(); const z = zonaDoPonto(x?.local); const t = R.normalizarNome(termo);
+    if (!z || t.length < 2) return [];
+    const lojas = S.lojas.filter((l) => l.zona_id === z.id && lojaVisivel(l));
+    const res = [];
+    for (const l of lojas) for (const p of S.produtos.filter((q) => q.loja_id === l.id && q.disponivel)) {
+      const c = S.categorias.find((k) => k.id === p.categoria_id);
+      if (!c || c.ativa === false) continue;
+      if ([p.nome, p.descricao, c.nome].some((v) => R.normalizarNome(v).includes(t))) res.push({ ...p, loja_nome: l.nome, loja_categoria: l.categoria, categoria_nome: c.nome, loja_aberta: lojaAbertaAgora(l) });
+    }
+    return res.slice(0, 40);
+  },
+  // métodos que o cliente pode escolher nesta loja (online só aparece quando há integração; no beta, o simulador TESTE)
+  metodosLoja(l) { return [...(PAGAMENTO_TESTE && l.aceita_pagamento_app !== false ? ['online_teste'] : []), ...l.metodos_pagamento]; },
+  async cotar(lojaId, itens, { cupom = '', kmReal = null, metodo = null } = {}) {
     const x = eu(), l = lojaPorId(lojaId);
     if (!x?.local || !l) return null;
-    return R.cotarPedido({ itens, loja: l, destino: x.local, comissaoPct: orgPorId(l.organizacao_id).comissao_pct, r: regras(l.zona_id) });
+    const c = cupom ? S.cupons.find((k) => k.loja_id === lojaId && k.codigo === R.normalizarCodigo(cupom)) || null : null;
+    const usos = c ? S.usos_cupom.filter((u) => u.cupom_id === c.id && u.cliente_id === x.id && !u.liberado).length : 0;
+    let linhas; try { linhas = linhasDoCatalogo(lojaId, itens); } catch (e) { return { erro: e.message }; }
+    const kmOk = rotaPlausivel(R.distanciaKm(l.local, x.local), { km: kmReal, fonte: kmReal ? 'rota' : null }) ? kmReal : null;   // mesma regra do criarPedido
+    const cot = R.cotarPedido({ itens: linhas, loja: l, destino: x.local, comissaoPct: orgPorId(l.organizacao_id).comissao_pct, r: regras(l.zona_id),
+      kmReal: kmOk, cupom: c, usosCliente: usos, pagamentoOnline: R.ehOnline(metodo) });
+    if (cupom && !c) cot.cupom = { ok: false, motivo: 'Cupom não encontrado nesta loja' };
+    if (!R.dentroDaArea(x.local, zona(l.zona_id).area) || R.distanciaKm(l.local, x.local) > l.raio_atendimento_km) cot.fora_do_raio = true;   // mesma regra do criarPedido
+    return cot;
   },
-  async criarPedido({ lojaId, itens, metodo, observacao = '' }) {
+  // rota: { km, fonte, pontos } calculada antes (R.rotaReal). chave: id único do checkout, evita pedido duplicado em clique duplo.
+  async criarPedido({ lojaId, itens, metodo, observacao = '', cupom = '', rota = null, chave = null }) {
     return transacao(() => {
       const x = exigir();
+      if (chave) { const ja = S.pedidos.find((p) => p.chave === chave && p.cliente_id === x.id); if (ja) return ja; }   // pedido duplicado: devolve o mesmo
       if (!x.local) falha('Informe seu endereço');
       const l = lojaPorId(lojaId); const o = l && orgPorId(l.organizacao_id);
       if (!l || !lojaVisivel(l)) falha('Loja indisponível');
       if (!lojaAbertaAgora(l)) falha('A loja está fechada agora');
-      if (!l.metodos_pagamento.includes(metodo)) falha('Forma de pagamento não aceita por esta loja');
+      if (!api.metodosLoja(l).includes(metodo)) falha('Forma de pagamento não aceita por esta loja');
       const z = zona(l.zona_id);
       if (z.status !== 'ativa') falha('Zona ainda não atendida');
       if (!R.dentroDaArea(x.local, z.area)) falha(`Endereço fora da zona atendida (${z.nome})`);
       if (R.distanciaKm(l.local, x.local) > l.raio_atendimento_km) falha('Endereço fora do raio de entrega da loja');
       if (!itens.length) falha('Carrinho vazio');
-      const linhas = itens.map((i) => {   // preço sempre do catálogo, congelado no item
-        const pr = S.produtos.find((p) => p.id === i.produto_id && p.loja_id === lojaId && p.disponivel) || falha('Produto indisponível');
-        if (pr.estoque != null && pr.estoque < i.quantidade) falha(`Sem estoque suficiente: ${pr.nome}`);
-        return { produto_id: pr.id, nome: pr.nome, preco_unit: pr.preco_promocional ?? pr.preco, quantidade: i.quantidade, peso_kg: pr.peso_kg, restricao: pr.restricao, observacao: i.observacao || null };
-      });
-      const c = R.cotarPedido({ itens: linhas, loja: l, destino: x.local, comissaoPct: o.comissao_pct, r: z.regras });
+      const linhas = linhasDoCatalogo(lojaId, itens);   // preço sempre do catálogo, congelado no item
+      // distância: rota real informada só é aceita se for plausível (nem menor que a linha reta, nem 3× maior)
+      const reta = R.distanciaKm(l.local, x.local);
+      const rotaOk = rotaPlausivel(reta, rota);
+      const cupomObj = cupom ? S.cupons.find((k) => k.loja_id === lojaId && k.codigo === R.normalizarCodigo(cupom)) || falha('Cupom não encontrado nesta loja') : null;
+      const usos = cupomObj ? S.usos_cupom.filter((u) => u.cupom_id === cupomObj.id && u.cliente_id === x.id && !u.liberado).length : 0;
+      const c = R.cotarPedido({ itens: linhas, loja: l, destino: x.local, comissaoPct: o.comissao_pct, r: z.regras, kmReal: rotaOk ? rota.km : null, cupom: cupomObj, usosCliente: usos });
+      if (cupomObj && !c.cupom.ok) falha(c.cupom.motivo);
       if (c.subtotal < l.pedido_minimo) falha(`Pedido mínimo da loja: R$ ${l.pedido_minimo.toFixed(2).replace('.', ',')}`);
       if (c.sem_entregador) falha('Nenhuma modalidade de entrega pode levar este pedido (distância, peso ou restrição). Fale com a loja.');
       linhas.forEach((li) => { const pr = S.produtos.find((p) => p.id === li.produto_id); if (pr.estoque != null) pr.estoque -= li.quantidade; });
+      const online = R.ehOnline(metodo);
       const ped = {
-        id: uid(), codigo: ++S.seq, zona_id: z.id, organizacao_id: o.id, loja_id: l.id, cliente_id: x.id, status: 'aguardando_loja',
-        endereco: { texto: x.endereco, telefone: x.telefone }, destino: x.local, km_rota: c.km_rota, peso_total_kg: c.peso_total_kg,
-        subtotal: c.subtotal, taxa_entrega_calculada: c.taxa_entrega_calculada, taxa_entrega_cliente: c.taxa_entrega_cliente,
+        id: uid(), codigo: ++S.seq, chave, zona_id: z.id, organizacao_id: o.id, loja_id: l.id, cliente_id: x.id, status: online ? 'aguardando_pagamento' : 'aguardando_loja',
+        endereco: { texto: x.endereco, telefone: x.telefone }, destino: x.local, km_rota: c.km_rota, km_fonte: rotaOk ? 'rota real' : 'estimada', rota_pontos: rotaOk ? rota.pontos : null,
+        peso_total_kg: c.peso_total_kg, subtotal: c.subtotal, taxa_entrega_calculada: c.taxa_entrega_calculada, taxa_entrega_cliente: c.taxa_entrega_cliente,
+        cupom_codigo: cupomObj?.codigo || null, desconto_produtos: c.desconto_produtos, desconto_entrega: c.desconto_entrega, desconto_total: c.desconto_total,
+        desconto_custo_loja: c.desconto_custo_loja, desconto_custo_plataforma: c.desconto_custo_plataforma,
         quem_paga_entrega: l.quem_paga_entrega, total_cliente: c.total_cliente, comissao_pct: o.comissao_pct, comissao_valor: c.comissao_valor,
         metodo_pagamento: metodo, previsao_preparo_min: null, observacao, motivo: null, itens: linhas,
         codigo_entrega: String(Math.floor(Math.random() * 10000)).padStart(4, '0'),
         criado_em: agora(), aceito_em: null, pronto_em: null, coletado_em: null, concluido_em: null, cancelado_em: null,
       };
       S.pedidos.push(ped);
-      S.pagamentos.push({ id: uid(), pedido_id: ped.id, metodo, recebedor: 'loja', valor: ped.total_cliente, status: 'pendente', confirmado_em: null, criado_em: agora() });
-      evento(ped.id, 'aguardando_loja');
+      const pg = { id: uid(), pedido_id: ped.id, metodo, forma: metodo, origem: online ? 'app' : 'loja', teste: metodo === 'online_teste', recebedor: online ? 'vizin' : 'loja',
+        valor: ped.total_cliente, status: 'aguardando', confirmado_em: null, historico: [], criado_em: agora() };
+      historicoPg(pg, 'criado'); S.pagamentos.push(pg);
+      if (cupomObj) { cupomObj.usos++; S.usos_cupom.push({ id: uid(), cupom_id: cupomObj.id, pedido_id: ped.id, cliente_id: x.id, desconto: c.desconto_total, em: agora(), liberado: false }); }
+      evento(ped.id, online ? 'aguardando_pagamento' : 'aguardando_loja', cupomObj ? { cupom: cupomObj.codigo, desconto: c.desconto_total } : null);
       return ped;
     });
   },
+  // SIMULADOR DE PAGAMENTO (TESTE): o cliente escolhe o resultado; o "provedor" responde por webhook assinado.
+  async simularPagamento(pedidoId, resultado) {
+    if (!PAGAMENTO_TESTE) falha('Simulador de pagamento desligado');
+    return transacao(() => {
+      const p = S.pedidos.find((q) => q.id === pedidoId && q.cliente_id === usuarioId) || falha('Pedido não encontrado');
+      const pg = pagamentoDo(p.id);
+      if (!pg?.teste) falha('Este pedido não usa o pagamento de teste');
+      if (p.status !== 'aguardando_pagamento') falha('Este pedido não está aguardando pagamento');
+      if (pg.status === 'recusado') { pg.status = 'aguardando'; historicoPg(pg, 'nova_tentativa'); }
+      if (!['aguardando', 'processando'].includes(pg.status)) falha(`Pagamento ${R.STATUS_PAGAMENTO[pg.status]}`);
+      pg.status = 'processando'; historicoPg(pg, 'processando', { resultado_teste: resultado });
+      if (resultado === 'pendente') { pg.status = 'aguardando'; historicoPg(pg, 'aguardando', { motivo: 'Cliente ainda não pagou (teste)' }); return { status: 'aguardando' }; }
+      const id = uid(), tipo = resultado === 'aprovar' ? 'pagamento.aprovado' : 'pagamento.recusado';
+      processarWebhook({ id, pagamento_id: pg.id, tipo, motivo: resultado === 'recusar' ? 'Cartão recusado pelo emissor (teste)' : null, assinatura: assinar(`${id}|${pg.id}|${tipo}`) });
+      return { status: pg.status, evento: id };
+    });
+  },
+  // endpoint de webhook (no beta, chamado pelo simulador; reenviar o mesmo evento não aprova duas vezes)
+  async webhookPagamento(ev) { return transacao(() => processarWebhook(ev)); },
+  assinarTeste: (id, pagamentoId, tipo) => assinar(`${id}|${pagamentoId}|${tipo}`),
   async pedidosCliente() { const x = exigir(); return S.pedidos.filter((p) => p.cliente_id === x.id).map((p) => verPedido(p, 'cliente')).sort((a, b) => b.codigo - a.codigo); },
   async cancelarCliente(id) {
     return transacao(() => {
       const p = S.pedidos.find((q) => q.id === id && q.cliente_id === usuarioId) || falha('Pedido não encontrado');
-      if (p.status !== 'aguardando_loja') falha('A loja já aceitou. Abra uma ocorrência para pedir o cancelamento.');
+      if (!['aguardando_pagamento', 'aguardando_loja'].includes(p.status)) falha('A loja já aceitou. Abra uma ocorrência para pedir o cancelamento.');
       cancelar(p, 'Cancelado pelo cliente');
     });
   },
@@ -430,27 +677,60 @@ export const api = {
   async abrirLoja(id, aberta) {
     return transacao(() => { const l = lojaPorId(id); if (!l || !ehMembro(l.organizacao_id)) falha('Loja não encontrada'); if (l.status !== 'aprovado') falha('A loja ainda não foi aprovada pelo VIZIN'); l.aberta = aberta; });
   },
+  // ----- categorias da loja (cada loja tem as suas; nome único por loja ignorando maiúsculas, acentos e espaços)
   async salvarCategoria(c) {
+    return transacao(() => criarOuEditarCategoria(c));
+  },
+  async alternarCategoria(id, ativa) {
+    return transacao(() => { const c = S.categorias.find((x) => x.id === id) || falha('Categoria não encontrada'); lojaDoUsuario(c.loja_id, ['dono', 'gerente']); c.ativa = !!ativa; });
+  },
+  async moverCategoria(id, direcao) {
     return transacao(() => {
-      const l = lojaPorId(c.loja_id); if (!l || !ehMembro(l.organizacao_id, ['dono', 'gerente'])) falha('Sem permissão');
-      if (!c.nome?.trim()) falha('Informe o nome');
-      const atual = S.categorias.find((x) => x.id === c.id);
-      if (atual) Object.assign(atual, { nome: c.nome, ordem: c.ordem ?? atual.ordem });
-      else S.categorias.push({ id: uid(), loja_id: c.loja_id, nome: c.nome.trim(), ordem: S.categorias.filter((x) => x.loja_id === c.loja_id).length });
+      const c = S.categorias.find((x) => x.id === id) || falha('Categoria não encontrada'); lojaDoUsuario(c.loja_id, ['dono', 'gerente']);
+      const lista = S.categorias.filter((x) => x.loja_id === c.loja_id).sort((a, b) => a.ordem - b.ordem);
+      const i = lista.indexOf(c), j = i + direcao; if (j < 0 || j >= lista.length) return;
+      [lista[i], lista[j]] = [lista[j], lista[i]]; lista.forEach((x, k) => { x.ordem = k; });
+    });
+  },
+  // excluir: com produtos vinculados, exige uma categoria de destino da mesma loja para transferir
+  async apagarCategoria(id, destinoId = null) {
+    return transacao(() => {
+      const c = S.categorias.find((x) => x.id === id) || falha('Categoria não encontrada'); lojaDoUsuario(c.loja_id, ['dono', 'gerente']);
+      const vinculados = S.produtos.filter((p) => p.categoria_id === id);
+      if (vinculados.length) {
+        const d = S.categorias.find((x) => x.id === destinoId && x.loja_id === c.loja_id && x.id !== id) || falha(`Escolha para qual categoria vão os ${vinculados.length} produto(s)`);
+        vinculados.forEach((p) => { p.categoria_id = d.id; });
+      }
+      S.categorias = S.categorias.filter((x) => x.id !== id);
+      S.categorias.filter((x) => x.loja_id === c.loja_id).sort((a, b) => a.ordem - b.ordem).forEach((x, k) => { x.ordem = k; });
+      return vinculados.length;
     });
   },
   async salvarProduto(p) {
     return transacao(() => {
       const l = lojaPorId(p.loja_id); if (!l || !ehMembro(l.organizacao_id, ['dono', 'gerente'])) falha('Só dono ou gerente edita o catálogo');
+      if (p.id) { const antigo = S.produtos.find((x) => x.id === p.id); if (!antigo || antigo.loja_id !== l.id) falha('Produto não encontrado nesta loja'); }
       if (!p.nome?.trim()) falha('Informe o nome do produto');
       if (!(Number(p.preco) > 0)) falha('Preço inválido');
+      if (p.preco_promocional && !(Number(p.preco_promocional) > 0 && Number(p.preco_promocional) < Number(p.preco))) falha('O preço promocional precisa ser menor que o preço de venda');
       if (!(Number(p.peso_kg) >= 0)) falha('Peso inválido');
+      if (p.estoque !== '' && p.estoque != null && !(Number(p.estoque) >= 0)) falha('Estoque inválido');
       if ((p.imagens || []).length > 5) falha('Máximo de 5 fotos');
-      const limpo = { ...p, preco: r2(+p.preco), preco_promocional: p.preco_promocional ? r2(+p.preco_promocional) : null, peso_kg: r2(+p.peso_kg),
-        estoque: p.estoque === '' || p.estoque == null ? null : +p.estoque, restricao: p.restricao || null };
+      // categoria: existente desta loja ou nova (criada na hora, sem duplicar)
+      let categoria_id = p.categoria_id;
+      if (p.nova_categoria?.trim()) categoria_id = criarOuEditarCategoria({ loja_id: l.id, nome: p.nova_categoria }).id;
+      const cat = S.categorias.find((x) => x.id === categoria_id && x.loja_id === l.id) || falha('Escolha ou crie uma categoria desta loja');
+      const variacoes = (p.variacoes || []).filter((v) => v.nome?.trim()).map((v) => {
+        if (!(Number(v.preco) > 0)) falha(`Preço inválido na opção "${v.nome}"`);
+        return { id: v.id || uid(), nome: R.limparNome(v.nome), preco: r2(+v.preco) };
+      });
+      const { nova_categoria, ...resto } = p;
+      const limpo = { ...resto, nome: R.limparNome(p.nome), categoria_id: cat.id, preco: r2(+p.preco), preco_promocional: p.preco_promocional ? r2(+p.preco_promocional) : null, peso_kg: r2(+p.peso_kg),
+        estoque: p.estoque === '' || p.estoque == null ? null : Math.floor(+p.estoque), restricao: p.restricao || null, variacoes };
       const i = S.produtos.findIndex((x) => x.id === p.id);
-      if (i >= 0) S.produtos[i] = { ...S.produtos[i], ...limpo };
-      else S.produtos.push({ disponivel: true, ordem: 0, imagens: [], ...limpo, id: uid() });
+      if (i >= 0) S.produtos[i] = { ...S.produtos[i], ...limpo, loja_id: l.id };
+      else S.produtos.push({ disponivel: true, ordem: 0, imagens: [], ...limpo, loja_id: l.id, id: uid() });
+      return { categoria_id: cat.id };
     });
   },
   async apagarProduto(id) {
@@ -462,7 +742,9 @@ export const api = {
   },
   async pedidosLoja(lojaId) {
     const l = lojaPorId(lojaId); if (!l || !ehMembro(l.organizacao_id)) return [];
-    return S.pedidos.filter((p) => p.loja_id === lojaId).map((p) => verPedido(p, 'loja')).sort((a, b) => b.codigo - a.codigo);
+    // pedido pelo app só chega à loja depois do pagamento aprovado
+    return S.pedidos.filter((p) => p.loja_id === lojaId && S.eventos.some((e) => e.pedido_id === p.id && e.tipo === 'aguardando_loja'))
+      .map((p) => verPedido(p, 'loja')).sort((a, b) => b.codigo - a.codigo);
   },
   async lojaAceitar(id, previsaoMin) {
     return transacao(() => {
@@ -470,7 +752,8 @@ export const api = {
       if (p.status !== 'aguardando_loja') falha('Pedido não está aguardando aceite');
       if (!(previsaoMin >= 1 && previsaoMin <= 240)) falha('Previsão inválida');
       const l = lojaPorId(p.loja_id), r = regras(p.zona_id);
-      const mods = R.modalidadesPermitidas(p.km_rota, p.peso_total_kg, p.itens.map((i) => i.restricao).filter(Boolean), r);
+      // a pé só entra se o pagamento pelo app estiver APROVADO agora (validação no servidor, não na tela)
+      const mods = R.modalidadesDoPedido({ km: p.km_rota, pesoKg: p.peso_total_kg, restricoes: p.itens.map((i) => i.restricao).filter(Boolean), pagamento: pagamentoDo(p.id), loja: l, r });
       p.status = 'em_preparo'; p.aceito_em = agora(); p.previsao_preparo_min = previsaoMin;
       const en = { id: uid(), pedido_id: p.id, status: l.entrega_propria === 'sempre' || !mods.length ? 'propria' : 'ofertando', entregador_id: null,
         modalidades_permitidas: mods, rodada: 0, rodada_em: agora(), valor_entregador: R.valorEntregador(p.taxa_entrega_calculada, r),
@@ -511,13 +794,98 @@ export const api = {
       evento(p.id, 'entregue', { recebedor, propria: true }); liquidar(p, 1);
     });
   },
-  async lojaConfirmarPagamento(id) {
+  // JÁ PAGO: a loja confirma que recebeu direto (Pix na chave da loja, dinheiro ou maquininha). Nunca aprova pagamento pelo app.
+  async lojaConfirmarPagamento(id, forma = null) {
     return transacao(() => {
-      const p = pedidoDaLoja(id); const pg = S.pagamentos.find((x) => x.pedido_id === p.id && x.status === 'pendente') || falha('Nenhum pagamento pendente');
-      pg.status = 'confirmado'; pg.confirmado_em = agora(); pg.confirmado_por = usuarioId;
-      lancar(p.id, 'cliente:' + p.cliente_id, 'loja:' + p.loja_id, 'produtos', p.total_cliente, 'realizado', `Pagamento recebido pela loja (${R.METODOS[pg.metodo]})`);
-      evento(p.id, 'pagamento_confirmado');
+      const p = pedidoDaLoja(id); if (!ehMembro(p.organizacao_id)) falha('Só a equipe da loja confirma pagamento');
+      const pg = pagamentoDo(p.id) || falha('Pedido sem pagamento');
+      if (pg.origem === 'app') falha('Pagamento pelo app só é aprovado pela confirmação do provedor de pagamento. A loja não pode aprovar manualmente.');
+      if (pg.status === 'aprovado') falha('Este pagamento já foi confirmado');
+      if (pg.status !== 'aguardando') falha(`Pagamento ${R.STATUS_PAGAMENTO[pg.status]}: não pode ser confirmado`);
+      if (['cancelado', 'recusado'].includes(p.status)) falha('Pedido cancelado');
+      const f = forma || pg.metodo;
+      if (!['pix_loja', 'dinheiro_entrega', 'cartao_entrega'].includes(f)) falha('Forma de pagamento inválida');
+      pg.status = 'aprovado'; pg.forma = f; pg.confirmado_em = agora(); pg.confirmado_por = usuarioId; pg.confirmacao_manual = true;
+      historicoPg(pg, 'ja_pago', { forma: f });
+      lancar(p.id, 'cliente:' + p.cliente_id, 'loja:' + p.loja_id, 'produtos', p.total_cliente, 'realizado', `JÁ PAGO: recebido pela loja (${R.METODOS[f]}) · ${nome(usuarioId)}`);
+      evento(p.id, 'pagamento_confirmado', { forma: R.METODOS[f], por: nome(usuarioId) });
     });
+  },
+
+  // ----- cupons da loja (isolados por loja; validados de novo na criação do pedido)
+  async cupons(lojaId) {
+    lojaDoUsuario(lojaId);
+    return S.cupons.filter((c) => c.loja_id === lojaId).map((c) => {
+      const usos = S.usos_cupom.filter((u) => u.cupom_id === c.id && !u.liberado);
+      const peds = usos.map((u) => pedidoPorId(u.pedido_id)).filter(Boolean);
+      return { ...c, pedidos: peds.length, entregues: peds.filter((p) => p.status === 'entregue').length,
+        desconto_concedido: r2(usos.reduce((s, u) => s + u.desconto, 0)), vendas: r2(peds.filter((p) => p.status === 'entregue').reduce((s, p) => s + p.subtotal, 0)) };
+    }).sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+  },
+  async salvarCupom(c) {
+    return transacao(() => {
+      lojaDoUsuario(c.loja_id, ['dono', 'gerente']);
+      const codigo = R.normalizarCodigo(c.codigo);
+      if (codigo.length < 3) falha('Código com pelo menos 3 letras ou números');
+      if (!R.TIPOS_CUPOM[c.tipo]) falha('Tipo de cupom inválido');
+      if (c.tipo === 'percentual' && !(c.valor > 0 && c.valor <= 100)) falha('Percentual entre 1 e 100');
+      if (c.tipo === 'fixo' && !(c.valor > 0)) falha('Informe o valor do desconto');
+      if (c.inicio && c.fim && c.fim < c.inicio) falha('A validade termina antes de começar');
+      if (S.cupons.some((x) => x.loja_id === c.loja_id && x.codigo === codigo && x.id !== c.id)) falha('Já existe um cupom com esse código nesta loja');
+      const num = (v) => (v === '' || v == null ? null : r2(+v));
+      const limpo = { codigo, tipo: c.tipo, valor: c.tipo === 'frete_gratis' ? 0 : r2(+c.valor), pedido_minimo: num(c.pedido_minimo) || 0, desconto_maximo: num(c.desconto_maximo),
+        inicio: c.inicio || null, fim: c.fim || null, limite_total: num(c.limite_total), limite_por_cliente: num(c.limite_por_cliente),
+        custeio: c.custeio || 'loja', pct_loja: c.custeio === 'dividido' ? Math.min(100, Math.max(0, +c.pct_loja || 50)) : c.custeio === 'plataforma' ? 0 : 100, ativo: c.ativo !== false };
+      if (limpo.custeio !== 'loja' && !ehOperador()) {   // desconto bancado pelo VIZIN depende de acordo comercial
+        const o = orgPorId(lojaPorId(c.loja_id).organizacao_id); if (!o.fundador) falha('Cupom bancado pelo VIZIN só com acordo comercial (fale com a operação)');
+      }
+      const atual = S.cupons.find((x) => x.id === c.id && x.loja_id === c.loja_id);
+      if (c.id && !atual) falha('Cupom não encontrado nesta loja');
+      if (atual) Object.assign(atual, limpo);
+      else S.cupons.push({ id: uid(), loja_id: c.loja_id, usos: 0, criado_em: agora(), ...limpo });
+    });
+  },
+  async alternarCupom(id, ativo) {
+    return transacao(() => { const c = S.cupons.find((x) => x.id === id) || falha('Cupom não encontrado'); lojaDoUsuario(c.loja_id, ['dono', 'gerente']); c.ativo = !!ativo; });
+  },
+
+  // ----- maquininhas físicas da loja (controle de quem está com o equipamento; não confirmam pagamento sozinhas)
+  async maquininhas(lojaId) {
+    lojaDoUsuario(lojaId);
+    return S.maquininhas.filter((m) => m.loja_id === lojaId).map((m) => ({ ...m, entregador_nome: nome(m.entregador_id) }));
+  },
+  async salvarMaquininha(m) {
+    return transacao(() => {
+      lojaDoUsuario(m.loja_id, ['dono', 'gerente']);
+      if (!m.identificacao?.trim()) falha('Informe a identificação do equipamento');
+      const atual = S.maquininhas.find((x) => x.id === m.id && x.loja_id === m.loja_id);
+      if (atual) { atual.identificacao = m.identificacao.trim(); atual.serial = m.serial || ''; }
+      else S.maquininhas.push({ id: uid(), loja_id: m.loja_id, identificacao: m.identificacao.trim(), serial: m.serial || '', status: 'disponivel', entregador_id: null,
+        historico: [{ em: agora(), acao: 'cadastro', por: nome(usuarioId) }] });
+    });
+  },
+  async movimentarMaquininha(id, acao, { entregadorId = null, obs = '' } = {}) {
+    return transacao(() => {
+      const m = S.maquininhas.find((x) => x.id === id) || falha('Equipamento não encontrado');
+      lojaDoUsuario(m.loja_id, ['bloquear', 'desbloquear', 'indisponivel'].includes(acao) ? ['dono', 'gerente'] : undefined);
+      if (acao === 'retirada') {
+        if (m.status !== 'disponivel') falha('Equipamento não está disponível');
+        const e = S.entregadores.find((x) => x.id === entregadorId && x.status === 'aprovado') || falha('Escolha um entregador aprovado');
+        m.status = 'com_entregador'; m.entregador_id = e.id;
+      } else if (acao === 'devolucao') {
+        if (m.status !== 'com_entregador') falha('Equipamento não está com entregador'); m.status = 'disponivel'; m.entregador_id = null;
+      } else if (acao === 'ocorrencia') { if (!obs.trim()) falha('Descreva a ocorrência'); }
+      else if (acao === 'bloquear') { m.status = 'bloqueada'; }
+      else if (acao === 'indisponivel') { m.status = 'indisponivel'; }
+      else if (acao === 'desbloquear') { if (m.status === 'com_entregador') falha('Registre a devolução primeiro'); m.status = 'disponivel'; m.entregador_id = null; }
+      else falha('Ação inválida');
+      m.historico.push({ em: agora(), acao, por: nome(usuarioId), entregador: entregadorId ? nome(entregadorId) : null, obs: obs || null });
+    });
+  },
+  // entregadores que já trabalharam para a loja ou estão aprovados na zona (para registrar retirada de maquininha)
+  async entregadoresDaZona(lojaId) {
+    const l = lojaDoUsuario(lojaId);
+    return S.entregadores.filter((e) => e.zona_id === l.zona_id && e.status === 'aprovado').map((e) => ({ id: e.id, nome: nome(e.id), modalidade: e.modalidade }));
   },
   async repassesEmpresa(orgId) {
     if (!ehMembro(orgId)) return [];
@@ -534,6 +902,7 @@ export const api = {
 
   // ----- entregador
   async meuEntregador() { const x = eu(); return x ? S.entregadores.find((e) => e.id === x.id) || null : null; },
+  // cadastro completo do entregador. Dados pessoais ficam só com o entregador e a operação (no Supabase: schema private + bucket privado).
   async salvarEntregador(d) {
     return transacao(() => {
       const x = exigir();
@@ -543,18 +912,95 @@ export const api = {
       if (['moto', 'carro'].includes(d.modalidade) && !d.placa) falha('Moto e carro precisam de placa');
       if (!d.termos) falha('É preciso aceitar os termos de uso e as regras de segurança');
       let e = S.entregadores.find((y) => y.id === x.id);
+      const pessoais = validarDadosEntregador(d, !e || !e.dados?.cpf);
       if (e) {
-        if (e.modalidade !== d.modalidade) { e.status = 'pendente'; e.online = false; e.local = null; }   // nova modalidade volta para análise
+        if (['bloqueado'].includes(e.status)) falha('Cadastro bloqueado. Fale com a operação VIZIN.');
+        if (e.modalidade !== d.modalidade) { e.status = 'aguardando_verificacao'; e.online = false; e.local = null; }   // nova modalidade volta para análise
         Object.assign(e, { modalidade: d.modalidade, placa: d.placa || null });
+        e.dados = { ...e.dados, ...pessoais, cpf: e.dados?.cpf || pessoais.cpf };
       } else {
-        if (!d.cpf || !d.nascimento) falha('Informe CPF e data de nascimento');
-        const idade = (Date.now() - Date.parse(d.nascimento)) / 31557600000;
-        if (idade < 18) falha('É preciso ter 18 anos ou mais');
-        S.entregadores.push({ id: x.id, zona_id: zonaId, modalidade: d.modalidade, placa: d.placa || null, status: 'pendente', motivo_status: null,
+        e = { id: x.id, zona_id: zonaId, modalidade: d.modalidade, placa: d.placa || null, status: 'incompleto', motivo_status: null,
           online: false, local: null, entregas_concluidas: 0, idade_verificada: false, termos_versao: 'v1', termos_aceitos_em: agora(),
-          dados: { cpf: '***.***.***-' + String(d.cpf).slice(-2), nascimento: d.nascimento }, documentos: [], criado_em: agora() });
+          dados: pessoais, documentos: [], criado_em: agora() };
+        S.entregadores.push(e);
       }
+      atualizarStatusCadastro(e);
+      return e.status;
     });
+  },
+  // ----- rastreamento por GPS (só durante a entrega ativa e só com o entregador compartilhando)
+  async enviarPosicao(entregaId, p) {
+    return transacao(() => {
+      const en = S.entregas.find((x) => x.id === entregaId && x.entregador_id === usuarioId) || falha('Entrega não encontrada');
+      if (!['atribuida', 'coletada'].includes(en.status)) { encerrarRastro(en.id); falha('A entrega não está ativa: compartilhamento encerrado'); }
+      if (!(Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180)) falha('Posição inválida');
+      const r = (S.rastros[en.id] ||= { pontos: [], compartilhando: true, iniciado_em: agora() });
+      r.compartilhando = true;
+      const pt = { lat: +(+p.lat).toFixed(6), lng: +(+p.lng).toFixed(6), precisao: p.precisao ? Math.round(p.precisao) : null, fonte: p.fonte || 'gps', em: agora() };
+      r.ultima = pt; r.pontos.push(pt); if (r.pontos.length > 400) r.pontos.splice(0, r.pontos.length - 400);
+      const e = S.entregadores.find((y) => y.id === usuarioId); if (e) e.local = { lat: pt.lat, lng: pt.lng };
+    });
+  },
+  async pararCompartilhar(entregaId) {
+    return transacao(() => {
+      const en = S.entregas.find((x) => x.id === entregaId && x.entregador_id === usuarioId) || falha('Entrega não encontrada');
+      const r = S.rastros[en.id]; if (r) { r.compartilhando = false; r.pausado_em = agora(); }
+    });
+  },
+  // o cliente vê o entregador só enquanto a entrega está ativa; depois disso não há posição
+  async rastreio(pedidoId) {
+    const p = pedidoPorId(pedidoId); if (!p) return null;
+    const en = entregaDoPedido(p.id);
+    if (!(p.cliente_id === usuarioId || ehOperador() || en?.entregador_id === usuarioId)) return null;
+    const l = lojaPorId(p.loja_id);
+    const base = { loja_local: l.local, loja_nome: l.nome, destino: p.destino, rota_planejada: p.rota_pontos || [l.local, p.destino], km_fonte: p.km_fonte || 'estimada' };
+    if (!en || !en.entregador_id) return { ...base, estado: 'sem_entregador' };
+    if (FIM_ENTREGA.includes(en.status)) return { ...base, estado: 'encerrado' };
+    const r = S.rastros[en.id];
+    const mod = S.entregadores.find((x) => x.id === en.entregador_id)?.modalidade;
+    return { ...base, estado: en.status, modalidade: mod, entregador_nome: nome(en.entregador_id), compartilhando: !!r?.compartilhando, ultima: r?.ultima || null,
+      percorrido: (r?.pontos || []).filter((q) => Date.parse(q.em) >= Date.parse(en.atribuida_em || 0)).map(({ lat, lng }) => ({ lat, lng })) };
+  },
+  // ----- chat cliente ↔ entregador (sem telefones; aberto só durante a entrega; histórico guardado por 30 dias)
+  async mensagens(pedidoId) {
+    const p = pedidoPorId(pedidoId) || falha('Pedido não encontrado');
+    const papel = papelNoChat(p) || falha('Sem acesso a esta conversa');
+    const en = entregaDoPedido(p.id);
+    return { papel, aberto: !!en && ['atribuida', 'coletada'].includes(en.status) && !!en.entregador_id,
+      outro: papel === 'cliente' ? nome(en?.entregador_id) : nome(p.cliente_id),
+      lista: S.mensagens.filter((m) => m.pedido_id === p.id).map((m) => ({ ...m, autor_nome: nome(m.autor_id), minha: m.autor_id === usuarioId })) };
+  },
+  async enviarMensagem(pedidoId, texto) {
+    return transacao(() => {
+      const p = pedidoPorId(pedidoId) || falha('Pedido não encontrado');
+      const papel = papelNoChat(p); if (!['cliente', 'entregador'].includes(papel)) falha('Só cliente e entregador conversam aqui');
+      const en = entregaDoPedido(p.id);
+      if (!en || !['atribuida', 'coletada'].includes(en.status)) falha('A conversa fica aberta só durante a entrega');
+      const t = String(texto || '').trim(); if (!t) falha('Escreva uma mensagem'); if (t.length > 500) falha('Mensagem com até 500 caracteres');
+      S.mensagens.push({ id: uid(), pedido_id: p.id, autor_id: usuarioId, papel, texto: ocultarTelefone(t), em: agora(), lida_por: [usuarioId] });
+    });
+  },
+  async marcarLidas(pedidoId) {
+    const p = pedidoPorId(pedidoId); if (!p || !papelNoChat(p)) return;
+    if (!S.mensagens.some((m) => m.pedido_id === pedidoId && !m.lida_por.includes(usuarioId))) return;
+    return transacao(() => S.mensagens.filter((m) => m.pedido_id === pedidoId && !m.lida_por.includes(usuarioId)).forEach((m) => m.lida_por.push(usuarioId)));
+  },
+  // total de mensagens não lidas do usuário (selo no topo)
+  naoLidas() { return usuarioId ? S.mensagens.filter((m) => m.autor_id !== usuarioId && !m.lida_por.includes(usuarioId) && papelNoChat(pedidoPorId(m.pedido_id))).length : 0; },
+  // ----- carteira do entregador: valores registrados (previstos) x recebidos de fato (confirmados por ele)
+  async carteira() {
+    const e = S.entregadores.find((y) => y.id === usuarioId) || falha('Cadastro não encontrado');
+    const reps = S.repasses.filter((x) => x.entregador_id === e.id);
+    const ini = (d) => { const x = new Date(); if (d === 'dia') x.setHours(0, 0, 0, 0); if (d === 'semana') { x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); } if (d === 'mes') { x.setHours(0, 0, 0, 0); x.setDate(1); } return x.getTime(); };
+    const soma = (lista) => r2(lista.reduce((s, x) => s + x.valor, 0));
+    const desde = (t) => reps.filter((x) => Date.parse(x.criado_em) >= t);
+    const ajustes = S.lancamentos.filter((l) => l.para === 'entregador:' + e.id && l.tipo === 'ajuste').map((l) => ({ ...l, codigo: pedidoPorId(l.pedido_id)?.codigo }));
+    return {
+      registrado: soma(reps), pendente: soma(reps.filter((x) => x.status === 'pendente')), pago_sem_confirmar: soma(reps.filter((x) => x.status === 'pago')),
+      recebido: soma(reps.filter((x) => x.status === 'confirmado')), dia: soma(desde(ini('dia'))), semana: soma(desde(ini('semana'))), mes: soma(desde(ini('mes'))),
+      entregas: S.entregas.filter((x) => x.entregador_id === e.id && x.status === 'concluida').length, falhas: S.entregas.filter((x) => x.entregador_id === e.id && x.status === 'falhou').length,
+      ajustes, movimentos: reps.map((x) => ({ ...x, codigo: pedidoPorId(x.pedido_id)?.codigo, loja: lojaPorId(pedidoPorId(x.pedido_id)?.loja_id)?.nome })).reverse(),
+    };
   },
   async posicao(local, online) {
     return transacao(() => {
@@ -622,7 +1068,7 @@ export const api = {
       const p = pedidoPorId(en.pedido_id);
       if (p.codigo_entrega !== String(codigo).trim()) falha('Código incorreto');
       if (!recebedor?.trim()) falha('Informe quem recebeu');
-      en.status = 'concluida'; en.concluida_em = agora(); en.recebedor_nome = recebedor.trim();
+      en.status = 'concluida'; en.concluida_em = agora(); en.recebedor_nome = recebedor.trim(); encerrarRastro(en.id);
       p.status = 'entregue'; p.concluido_em = agora();
       S.entregadores.find((e) => e.id === usuarioId).entregas_concluidas++;
       evento(p.id, 'entregue', { recebedor }); liquidar(p, 1);
@@ -633,8 +1079,8 @@ export const api = {
       const en = S.entregas.find((x) => x.id === entregaId && x.entregador_id === usuarioId && x.status === 'coletada') || falha('Entrega não encontrada');
       const p = pedidoPorId(en.pedido_id), r = regras(p.zona_id);
       const fator = ['cliente_ausente', 'endereco_nao_encontrado', 'recusa_cliente'].includes(tipo) ? r.remuneracao.falha_pct : 0;
-      en.status = 'falhou'; en.concluida_em = agora(); p.status = 'falha_entrega'; p.concluido_em = agora(); p.motivo = R.OCORRENCIAS[tipo];
-      S.pagamentos.filter((x) => x.pedido_id === p.id && x.status === 'pendente').forEach((x) => { x.status = 'cancelado'; });
+      en.status = 'falhou'; en.concluida_em = agora(); encerrarRastro(en.id); p.status = 'falha_entrega'; p.concluido_em = agora(); p.motivo = R.OCORRENCIAS[tipo];
+      S.pagamentos.filter((x) => x.pedido_id === p.id && ['aguardando', 'processando'].includes(x.status)).forEach((x) => { x.status = 'cancelado'; historicoPg(x, 'cancelado', { motivo: 'Entrega não realizada' }); });
       S.ocorrencias.push({ id: uid(), pedido_id: p.id, entrega_id: en.id, aberta_por: usuarioId, papel_autor: 'entregador', tipo, descricao, status: 'aberta', resolucao: null, criado_em: agora(), resolvida_em: null });
       evento(p.id, 'falha_entrega', { tipo, descricao }); liquidar(p, fator);
     });
@@ -696,7 +1142,12 @@ export const api = {
       const lista = { organizacao: S.organizacoes, loja: S.lojas, entregador: S.entregadores }[tipo] || falha('Tipo inválido');
       const alvo = lista.find((x) => x.id === id) || falha('Não encontrado');
       alvo.status = status;
-      if (tipo === 'entregador') { alvo.motivo_status = motivo; if (status !== 'aprovado') { alvo.online = false; alvo.local = null; } else alvo.idade_verificada = true; }
+      if (tipo === 'entregador') {
+        if (!['incompleto', 'aguardando_verificacao', 'em_analise', 'aprovado', 'recusado', 'bloqueado'].includes(status)) falha('Status de entregador inválido');
+        if (['recusado', 'bloqueado'].includes(status) && !motivo?.trim()) falha('Informe o motivo');
+        if (status !== 'aprovado' && S.entregas.some((x) => x.entregador_id === alvo.id && ['atribuida', 'coletada'].includes(x.status))) falha('Entregador com entrega em andamento: reatribua a entrega antes');
+        alvo.motivo_status = motivo; if (status !== 'aprovado') { alvo.online = false; alvo.local = null; } else alvo.idade_verificada = true;
+      }
     });
   },
   async atualizarEmpresa(id, campos) {

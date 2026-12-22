@@ -140,3 +140,99 @@
   .vz-sistema .papeis::-webkit-scrollbar { display: none; }
   .vz-sistema .papeis button { flex: 1 0 auto; white-space: nowrap; }
 }
+
+/* ===== evolução do beta: checkout, cupons, categorias, chat, rastreio, maquininhas ===== */
+.vz-sistema .selo.amarelo { color: var(--amarelo); border-color: rgba(250, 204, 21, .35); background: rgba(250, 204, 21, .08); }
+.vz-sistema .selo.vermelho { color: var(--vermelho); border-color: rgba(248, 113, 113, .35); background: rgba(248, 113, 113, .08); }
+.vz-sistema .busca { width: 100%; margin-bottom: .7rem; }
+.vz-sistema .filtros { margin-bottom: 1rem; }
+.vz-sistema .chips.rolar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.vz-sistema .chips.rolar::-webkit-scrollbar { display: none; }
+.vz-sistema .chips.rolar button { flex: none; white-space: nowrap; text-transform: none; }
+.vz-sistema .chips.sugestoes { margin: .6rem 0; align-items: center; }
+.vz-sistema .chips.sugestoes button { text-transform: none; font-weight: 500; }
+.vz-sistema .grupo { margin-bottom: 1.4rem; }
+.vz-sistema .lista-achados { display: grid; gap: .5rem; }
+.vz-sistema .achado { display: grid; grid-template-columns: auto 1fr auto; gap: .8rem; align-items: center; text-align: left; padding: .6rem .8rem;
+  background: var(--vidro-caixa, var(--painel)); border: 1px solid var(--vidro-aro, var(--borda)); border-radius: var(--raio-m, 14px); color: inherit; }
+.vz-sistema .achado small { display: block; color: var(--suave); font-size: .8rem; }
+.vz-sistema .sem-estilo { background: none; border: 0; padding: 0; color: inherit; text-align: left; width: 100%; }
+.vz-sistema .galeria { display: flex; gap: .5rem; overflow-x: auto; margin-bottom: .8rem; }
+.vz-sistema .galeria img { height: 180px; border-radius: var(--raio-p, 10px); object-fit: cover; }
+.vz-sistema .direita { margin-left: auto; }
+.vz-sistema .metodos label { display: flex; align-items: center; gap: .5rem; }
+
+/* checkout em etapas */
+.vz-sistema .etapas-checkout { list-style: none; display: flex; gap: .4rem; padding: 0; margin: 0 0 1rem; overflow-x: auto; scrollbar-width: none; }
+.vz-sistema .etapas-checkout li { flex: 1 0 auto; }
+.vz-sistema .etapas-checkout button { width: 100%; text-align: center; padding: .5em .8em; border-radius: 999px; font-size: .82rem; font-weight: 600;
+  border: 1px solid var(--vidro-aro, var(--borda)); color: var(--suave); white-space: nowrap; }
+.vz-sistema .etapas-checkout li.feito button { color: var(--texto); }
+.vz-sistema .etapas-checkout li.on button { background: var(--acento); color: #101D32; border-color: var(--acento-txt); }
+.vz-sistema .modalidades { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+.vz-sistema .modalidade { padding: .3em .7em; border-radius: 999px; font-size: .82rem; border: 1px solid rgba(184, 243, 74, .4); background: rgba(184, 243, 74, .08); }
+.vz-sistema .modalidade.off { opacity: .45; text-decoration: line-through; border-color: var(--linha, var(--borda)); background: none; }
+.vz-sistema .cupom input { flex: 1; text-transform: uppercase; letter-spacing: .06em; }
+.vz-sistema .pagamento-teste { border: 1px dashed rgba(250, 204, 21, .5); border-radius: var(--raio-m, 14px); padding: 1rem; margin-bottom: 1rem; background: rgba(250, 204, 21, .05); }
+.vz-sistema .pagamento-rotulo { font-size: .8rem; font-weight: 700; }
+
+/* categorias por loja */
+.vz-sistema .barra-catalogo { justify-content: space-between; margin-bottom: 1rem; align-items: center; }
+.vz-sistema .gerir-categorias { margin-bottom: 1.2rem; }
+.vz-sistema .gerir-categorias form input { flex: 1; }
+.vz-sistema .lista-categorias { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .4rem; }
+.vz-sistema .lista-categorias li { display: grid; grid-template-columns: auto 1fr auto auto auto auto; gap: .7rem; align-items: center; padding: .5rem .7rem;
+  border: 1px solid var(--vidro-aro, var(--borda)); border-radius: var(--raio-p, 10px); background: var(--vidro-interno, transparent); }
+.vz-sistema .lista-categorias li.inativa strong { opacity: .5; }
+.vz-sistema .lista-categorias .ordem { display: flex; flex-direction: column; gap: 2px; }
+.vz-sistema .lista-categorias .ordem .icone { padding: 0 .3em; font-size: .62rem; line-height: 1.2; }
+.vz-sistema .variacao { gap: .5rem; margin-bottom: .4rem; }
+.vz-sistema .variacao input:first-child { flex: 2; } .vz-sistema .variacao input[type=number] { flex: 1; max-width: 140px; }
+@media (max-width: 640px) {
+  .vz-sistema .lista-categorias li { grid-template-columns: auto 1fr auto; }
+  .vz-sistema .lista-categorias li .meta { grid-column: 2; }
+  .vz-sistema .lista-categorias li .interruptor, .vz-sistema .lista-categorias li .link { grid-column: span 1; }
+}
+
+/* cupons, calculadora e maquininhas */
+.vz-sistema .lista-cupons { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .9rem; margin-bottom: 1.4rem; }
+.vz-sistema .card-cupom { display: grid; gap: .5rem; padding: 1rem 1.1rem; border-radius: var(--raio-m, 14px);
+  background: var(--vidro-caixa, var(--painel)); border: 1px solid var(--vidro-aro, var(--borda)); box-shadow: var(--vidro-sombra, none); }
+.vz-sistema .card-cupom header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.vz-sistema .card-cupom p { margin: 0; }
+.vz-sistema .codigo-cupom { font-family: ui-monospace, monospace; letter-spacing: .08em; font-size: 1.05rem; padding: .15em .55em; border-radius: 8px; border: 1px dashed rgba(184, 243, 74, .55); color: var(--acento-txt); }
+.vz-sistema .mini-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin: 0; }
+.vz-sistema .mini-stats div { text-align: center; } .vz-sistema .mini-stats dt { font-size: .7rem; color: var(--suave); } .vz-sistema .mini-stats dd { margin: 0; font-weight: 700; font-size: .9rem; }
+.vz-sistema .calc-resultado { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; align-items: start; margin-top: .8rem; }
+.vz-sistema .previa-cliente { padding: 1rem; border-radius: var(--raio-m, 14px); border: 1px solid rgba(184, 243, 74, .35); background: rgba(184, 243, 74, .05); display: grid; gap: .4rem; }
+.vz-sistema .previa-cliente p { margin: 0; font-size: 1.2rem; }
+.vz-sistema .promo { color: var(--acento-txt); }
+.vz-sistema .ja-pago { border-color: rgba(184, 243, 74, .5) !important; color: var(--acento-txt) !important; font-weight: 700; }
+.vz-sistema .num-curto { width: 76px; text-align: right; padding: .3em .5em; }
+@media (max-width: 720px) { .vz-sistema .calc-resultado { grid-template-columns: 1fr; } .vz-sistema .mini-stats { grid-template-columns: repeat(2, 1fr); } }
+
+/* chat */
+.vz-sistema .com-selo { position: relative; }
+.vz-sistema .selo-contador { display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 .35em; margin-left: .35em; border-radius: 999px;
+  background: var(--acento); color: #101D32; font-size: .72rem; font-weight: 800; }
+.vz-sistema .topo-chat { height: auto; padding: .25em .6em; font-size: .78rem; }
+.vz-sistema .chat-lista { display: flex; flex-direction: column; gap: .5rem; max-height: 46vh; min-height: 160px; overflow-y: auto; padding: .4rem .2rem; margin-bottom: .7rem; }
+.vz-sistema .chat-msg { max-width: 82%; align-self: flex-start; padding: .5rem .75rem; border-radius: 14px 14px 14px 4px; background: var(--vidro-interno, var(--painel-2)); border: 1px solid var(--vidro-aro, var(--borda)); }
+.vz-sistema .chat-msg.minha { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: rgba(184, 243, 74, .12); border-color: rgba(184, 243, 74, .35); }
+.vz-sistema .chat-msg b { font-size: .78rem; } .vz-sistema .chat-msg b small { font-weight: 400; color: var(--suave); }
+.vz-sistema .chat-msg p { margin: .2rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vz-sistema .chat-msg time { font-size: .7rem; color: var(--suave); }
+.vz-sistema .chat-vazio { text-align: center; margin: auto; }
+.vz-sistema .chat-envio { display: flex; gap: .5rem; } .vz-sistema .chat-envio input { flex: 1; }
+
+/* rastreio / GPS */
+.vz-sistema .rastreio { display: grid; gap: .5rem; margin: .4rem 0; }
+.vz-sistema .rastreio-info { display: flex; gap: .55rem; align-items: center; font-size: .9rem; }
+.vz-sistema .gps-ponto { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: #8a94a3; flex: none; vertical-align: middle; }
+.vz-sistema .gps-ponto.vivo { background: var(--acento); box-shadow: 0 0 0 0 rgba(184, 243, 74, .6); animation: gps-pulso 1.8s infinite; }
+@keyframes gps-pulso { 70% { box-shadow: 0 0 0 9px rgba(184, 243, 74, 0); } 100% { box-shadow: 0 0 0 0 rgba(184, 243, 74, 0); } }
+@media (prefers-reduced-motion: reduce) { .vz-sistema .gps-ponto.vivo { animation: none; } }
+.vz-sistema .caixa.gps.ligado { border-color: rgba(184, 243, 74, .45); }
+.vz-sistema .caixa.gps .linha { align-items: center; }
+.vz-sistema .acoes.inicio { justify-content: flex-start; }
+.vz-sistema .previa-cliente .selo { justify-self: start; } .vz-sistema .previa-cliente p.dica { font-size: .82rem; }
