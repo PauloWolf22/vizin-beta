@@ -91,6 +91,7 @@ export function NumeroRolante({ valor, prefixo = '', sufixo = '' }) {
 // ao sair, voltam a orbitar a partir do topo. Um único ouvinte no documento serve para todos os botões.
 const ORBITA_S = 7, TOPO = 318;   // 318° = o centro do primeiro brilho fica no topo do botão
 let brilhoAtivo = false;
+const BOTOES = '.vz-btn, .vz-sistema .pri, .vz-sistema .sec';   // botões do site e do sistema
 export function ativarBrilhoBotoes() {
   if (brilhoAtivo || reduzMovimento()) return; brilhoAtivo = true;
   const giro = new WeakMap();
@@ -113,9 +114,9 @@ export function ativarBrilhoBotoes() {
     b.style.animationDelay = `${-(a / 360) * ORBITA_S}s`;   // continua a órbita de onde parou
   };
   document.addEventListener('pointerover', (e) => {
-    const b = e.target.closest?.('.vz-btn'); if (!b || b.contains(e.relatedTarget)) return; entrar(b);
+    const b = e.target.closest?.(BOTOES); if (!b || b.contains(e.relatedTarget)) return; entrar(b);
   });
   document.addEventListener('pointerout', (e) => {
-    const b = e.target.closest?.('.vz-btn'); if (!b || b.contains(e.relatedTarget)) return; sair(b);
+    const b = e.target.closest?.(BOTOES); if (!b || b.contains(e.relatedTarget)) return; sair(b);
   });
 }

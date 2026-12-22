@@ -2,7 +2,7 @@ import { html, render, useState, useEffect, useRef, tentar, aviso, Avisos } from
 import { api } from './api/index.js';
 import { Logo } from './logo.js';
 import { BotaoTema } from './tema.js';
-import { useLuz, reduzMovimento, ativarBrilhoBotoes } from './efeitos.js';
+import { useLuz, reduzMovimento, ativarBrilhoBotoes, FundoGrade } from './efeitos.js';
 import { focoLiquido } from './foco.js';
 import { BETA } from './config.js';
 import { Inicio } from './telas/inicio.js';
@@ -62,6 +62,9 @@ function Sistema({ usuario }) {
   const zona = api.zonaDoPonto(usuario.local);
   const sair = async () => { await api.sair(); location.hash = ''; };
   return html`
+    <div class="vz vz-sistema">
+    <div class="vz-aurora" aria-hidden="true"><i /><i /><i /></div>
+    <${FundoGrade} />
     <header class="topo">
       <a class="marca-link" href="#" title="Página inicial da VIZIN">
         <${Logo} altura=${24} />
@@ -81,13 +84,14 @@ function Sistema({ usuario }) {
       ${papel === 'cliente' && html`<${TelaCliente} api=${api} usuario=${usuario} />`}
       ${papel === 'parceiro' && html`<${TelaParceiro} api=${api} usuario=${usuario} />`}
       ${papel === 'entregador' && html`<${TelaEntregador} api=${api} usuario=${usuario} />`}
-      ${papel === 'operador' && html`<${TelaOperador} api=${api} />`}
+      ${papel === 'operador' && usuario.papeis.includes('operador') && html`<${TelaOperador} api=${api} />`}
     </main>
     ${api.modo === 'demo' && html`<footer class="rodape">
       Modo demonstração: os dados ficam neste navegador. Abra outra aba com outro usuário para ver o pedido andar em tempo real.
       <button class="link" onClick=${() => confirm('Apagar todos os dados da demonstração?') && api.reiniciarDemo()}>Reiniciar demonstração</button>
     </footer>`}
-    <${Avisos} />`;
+    <${Avisos} />
+    </div>`;
 }
 
 const ABAS = {

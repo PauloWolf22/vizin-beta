@@ -1,0 +1,142 @@
+/* VIZIN · sistema por dentro (depois do login) no mesmo padrão da página inicial:
+   casco .vz (tokens, Geist, aurora, grade cinética), caixas de vidro, botões com brilho, menu em pílula.
+   Carregado depois de inicio.css. Os nomes antigos de app.css (--painel, --borda…) apontam para os tokens do .vz. */
+
+.vz-sistema {
+  --painel: transparent; --painel-2: var(--vidro-interno); --borda: var(--linha-2); --suave: var(--texto-2);
+  --raio: 22px;
+  min-height: 100vh; font-size: 15px; line-height: 1.45; display: flex; flex-direction: column;
+}
+.vz-sistema > main { flex: 1; width: 100%; }
+.vz-sistema .rodape { position: relative; z-index: 1; border: 0; color: var(--texto-3); }
+.vz-sistema .vz-grade { opacity: .55; }
+
+/* títulos e rótulos como no site */
+.vz-sistema h1, .vz-sistema h2, .vz-sistema h3 { font-weight: 600; letter-spacing: -.035em; line-height: 1.08; }
+.vz-sistema h2 { font-size: clamp(1.45rem, 2.4vw, 1.9rem); margin-bottom: .35em; }
+.vz-sistema h3 { font-size: 1.15rem; }
+.vz-sistema h4 { display: flex; align-items: center; gap: .6rem; font-size: .74rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); margin: 1.8em 0 .8em; }
+.vz-sistema h4::before { content: ''; width: 18px; height: 2px; border-radius: 2px; background: var(--acento); flex: none; }
+.vz-sistema .coluna h4::before, .vz-sistema h4.sem-traco::before { display: none; }
+.vz-sistema a { color: inherit; }
+.vz-sistema .link { color: var(--acento-txt); }
+
+/* ---------- topo: logo, menu em pílula de vidro, conta ---------- */
+.vz-sistema .topo { position: sticky; top: 0; z-index: 600; margin: 0; padding: 14px var(--pad); gap: 1.2rem;
+  background: none; border: 0; backdrop-filter: none; }
+.vz-sistema .topo::before { content: ''; position: absolute; inset: 0 0 -28px; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, var(--fundo), color-mix(in srgb, var(--fundo) 55%, transparent) 60%, transparent);
+  backdrop-filter: blur(14px); -webkit-mask: linear-gradient(to bottom, #000 55%, transparent); mask: linear-gradient(to bottom, #000 55%, transparent); }
+.vz-sistema .marca-link small { color: var(--texto-3); }
+.vz-sistema .papeis { padding: 4px; gap: .2rem; background: var(--vidro); border: 1px solid var(--vidro-borda); backdrop-filter: blur(14px); box-shadow: var(--sombra); }
+.vz-sistema .papeis button { font-weight: 500; font-size: .9rem; color: var(--texto-2); padding: .55em 1.1em; transition: color .2s, background .2s; }
+.vz-sistema .papeis button:hover { color: var(--texto); background: var(--linha); }
+.vz-sistema .papeis button.on { background: var(--inv); color: var(--inv-texto); box-shadow: none; }
+.vz-sistema .conta { gap: .8rem; }
+.vz-sistema .troca-usuario { border-radius: 999px; background: var(--vidro); border-color: var(--vidro-borda); backdrop-filter: blur(12px); padding: .5em .9em; }
+
+.vz-sistema .conteudo { padding: 1.4rem var(--pad) 4rem; max-width: 1320px; }
+
+/* ---------- caixas de vidro ---------- */
+.vz-sistema :is(.card-loja, .card-produto, .carrinho, .card-pedido, .coluna, .linha-produto, .plano, .veiculo, .cartoes-numeros > div,
+  .extrato li, .oferta, .entrega-atual, .tabela, .modal, .aviso, .empresa, .caixa, .upload, .lojas-empresa button, .saldo-grande, .onboarding > .caixa) {
+  background: var(--grao), var(--vidro-caixa);
+  border: 1px solid var(--vidro-aro);
+  box-shadow: var(--vidro-sombra);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+  border-radius: var(--raio);
+}
+.vz-sistema :is(.extrato li, .linha-produto, .lojas-empresa button, .upload) { border-radius: var(--raio-p); }
+.vz-sistema .card-pedido.compacto { background: var(--vidro-interno); box-shadow: none; backdrop-filter: none; border-radius: var(--raio-p); }
+.vz-sistema .card-pedido.compacto.novo { border-color: rgba(250, 204, 21, .5); }
+.vz-sistema .coluna { padding: 1rem; }
+.vz-sistema :is(.plano.on, .veiculo.on, .lojas-empresa button.on, .oferta.viva, .entrega-atual) { border-color: var(--acento); box-shadow: var(--vidro-sombra), 0 0 0 1px var(--acento), 0 18px 50px -24px rgba(184, 243, 74, .45); }
+.vz-sistema .saldo-grande strong, .vz-sistema .ganho-grande, .vz-sistema .oferta .ganho { color: var(--acento-txt); }
+.vz-sistema .cartoes-numeros strong { font-size: 1.7rem; font-weight: 600; letter-spacing: -.035em; }
+.vz-sistema .tabela { border-collapse: separate; border-spacing: 0; }
+.vz-sistema .tabela th, .vz-sistema .tabela td { border-bottom-color: var(--linha); }
+.vz-sistema .tabela tr:last-child td { border-bottom: 0; }
+
+/* cartões de loja e produto: foto com cantos e leve zoom, como a vitrine */
+.vz-sistema .card-loja, .vz-sistema .card-produto { transition: transform .45s var(--curva), box-shadow .45s; }
+.vz-sistema .card-loja:hover { transform: translateY(-4px); border-color: var(--vidro-aro); box-shadow: var(--vidro-sombra), 0 30px 60px -30px rgba(184, 243, 74, .35); }
+.vz-sistema .card-loja .foto, .vz-sistema .card-produto .foto { transition: transform .8s var(--curva); }
+.vz-sistema .card-loja:hover .foto { transform: scale(1.04); }
+.vz-sistema .card-corpo { padding: 1rem 1.1rem 1.15rem; }
+.vz-sistema .foto.vazia { background: radial-gradient(circle at 30% 20%, rgba(184, 243, 74, .16), transparent 60%), var(--vidro-interno); }
+.vz-sistema .foto.logo, .vz-sistema .foto.mini { border-radius: var(--raio-p); }
+
+/* ---------- abas, chips, selos ---------- */
+.vz-sistema .sub-abas { display: inline-flex; gap: .2rem; padding: 4px; border: 1px solid var(--vidro-borda); border-radius: 999px; background: var(--vidro); backdrop-filter: blur(14px); max-width: 100%; margin-bottom: 1.4rem; }
+.vz-sistema .sub-abas button { border: 0; border-radius: 999px; padding: .55em 1.1em; font-weight: 500; color: var(--texto-2); transition: color .2s, background .2s; }
+.vz-sistema .sub-abas button:hover { color: var(--texto); background: var(--linha); }
+.vz-sistema .sub-abas button.on { background: var(--inv); color: var(--inv-texto); }
+.vz-sistema .chips button { background: var(--vidro); border-color: var(--vidro-borda); backdrop-filter: blur(12px); font-weight: 500; padding: .5em 1em; transition: background .2s, color .2s, border-color .2s; }
+.vz-sistema .chips button:hover { border-color: var(--linha-2); }
+.vz-sistema .chips button.on { background: var(--acento); color: #101D32; border-color: var(--acento); }
+.vz-sistema .selo { background: var(--linha); border-color: transparent; }
+.vz-sistema .selo.verde { color: var(--acento-txt); background: var(--acento-suave); border-color: rgba(184, 243, 74, .3); }
+.vz-sistema .status { background: var(--linha); }
+.vz-sistema .passos li { border-top-width: 2px; }
+
+/* ---------- campos ---------- */
+.vz-sistema :is(input, select, textarea) { background: var(--vidro-interno); border: 1px solid var(--linha-2); border-radius: var(--raio-p); padding: .7em .9em; color: var(--texto);
+  transition: border-color .2s, box-shadow .2s; }
+.vz-sistema :is(input, select, textarea):focus { border-color: var(--acento); box-shadow: 0 0 0 4px var(--acento-suave); }
+.vz-sistema input[type=checkbox], .vz-sistema input[type=radio], .vz-sistema input[type=range] { box-shadow: none; }
+.vz-sistema .interruptor input { border-radius: 999px; padding: 0; }
+.vz-sistema .interruptor input:checked { background: var(--acento); }
+.vz-sistema select option { background: var(--sup); color: var(--texto); }
+.vz-sistema label { color: var(--texto-2); }
+.vz-sistema :is(.quem-entrega, .entregador-info, .motivo, .etapas li, .metodos label, label.destaque, .qtd) { background: var(--vidro-interno); }
+.vz-sistema .etapas li, .vz-sistema .metodos label, .vz-sistema label.destaque, .vz-sistema .quem-entrega { border-radius: var(--raio-p); }
+
+/* ---------- botões: mesmo brilho do site (pri = lime, sec = vidro) ---------- */
+.vz-sistema :is(.pri, .sec) { padding: .78em 1.35em; font: 600 .9rem/1 Geist, Inter, system-ui, sans-serif; }
+.vz-sistema :is(.pri, .sec).pequeno { padding: .55em 1em; font-size: .8rem; }
+.vz-sistema :is(.pri, .sec).largo { width: 100%; margin-top: .6em; }
+.vz-sistema .pri { --btn: #B8F34A; --btn-texto: #101D32; --btn-aro: rgba(16, 29, 50, .12); --aro-a: #ffffff; --aro-b: #ffffff; --aro-c: #3fd0a8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px var(--btn-aro), 0 12px 30px -14px rgba(184, 243, 74, .55); }
+.vz-sistema .pri::before, .vz-sistema .pri::after { background: conic-gradient(from var(--g1),
+    transparent 0deg, var(--aro-c) 24deg, var(--aro-b) 42deg, var(--aro-c) 60deg, transparent 84deg,
+    transparent 180deg, var(--aro-c) 200deg, var(--aro-b) 216deg, transparent 250deg, transparent 360deg); }
+.vz-sistema .sec { --btn: var(--vidro); --btn-texto: var(--texto); --btn-aro: var(--vidro-borda); backdrop-filter: blur(12px); }
+[data-tema='claro'] .vz-sistema .sec { --btn: rgba(255, 255, 255, .7); }
+.vz-sistema :is(.pri, .sec):disabled { opacity: .45; transform: none; }
+.vz-sistema .perigo { border-radius: 999px; padding: .7em 1.2em; }
+
+/* ---------- modal e avisos ---------- */
+.vz-sistema .modal-fundo { background: rgba(6, 12, 22, .55); backdrop-filter: blur(8px); }
+.vz-sistema .modal { border-radius: var(--raio-m); }
+.vz-sistema .modal header { border-bottom-color: var(--linha); }
+.vz-sistema .aviso { border-left: 1px solid var(--vidro-aro); border-radius: var(--raio-p); position: relative; padding-left: 1.3em; }
+.vz-sistema .aviso::before { content: ''; position: absolute; left: .55em; top: .7em; bottom: .7em; width: 3px; border-radius: 3px; background: var(--acento); }
+.vz-sistema .aviso.erro::before { background: var(--vermelho); }
+
+/* mapa e faixas */
+.vz-sistema .mapa { border-radius: var(--raio-m); border-color: var(--vidro-aro); box-shadow: var(--vidro-sombra); }
+.vz-sistema .faixa-info, .vz-sistema .cashback, .vz-sistema .pin { border-radius: var(--raio-p); }
+
+@media (max-width: 900px) {
+  .vz-sistema .topo { padding: 10px 14px; gap: .7rem; }
+  .vz-sistema .papeis { order: 3; width: 100%; justify-content: space-between; }
+  .vz-sistema .papeis button { padding: .55em .7em; font-size: .84rem; flex: 1; justify-content: center; }
+  .vz-sistema .conteudo { padding: 1rem 14px 4rem; }
+  .vz-sistema .sub-abas { overflow-x: auto; display: flex; }
+  .vz-sistema .troca-usuario { max-width: 150px; }
+}
+
+/* controles do mapa (o .vz herda a cor do texto nos links) */
+.vz-sistema .leaflet-bar { border: 1px solid var(--vidro-aro) !important; border-radius: 12px; overflow: hidden; box-shadow: var(--vidro-sombra); }
+.vz-sistema .leaflet-bar a { color: var(--texto) !important; background: var(--vidro); backdrop-filter: blur(12px); border-bottom-color: var(--linha) !important; }
+.vz-sistema .leaflet-bar a:hover { background: var(--sup-2); }
+.vz-sistema .leaflet-control-attribution a { color: #2f6f9c !important; }
+.vz-sistema input[type=range] { background: none; border: 0; padding: 0; }
+.vz-sistema input[type=range]:focus { box-shadow: none; }
+@media (min-width: 901px) { .vz-sistema .topo { flex-wrap: nowrap; } .vz-sistema .papeis { flex: none; } }
+@media (min-width: 901px) and (max-width: 1280px) { .vz-sistema .marca-link small { display: none; } .vz-sistema .troca-usuario { max-width: 170px; } }
+@media (max-width: 900px) {
+  .vz-sistema .papeis { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .vz-sistema .papeis::-webkit-scrollbar { display: none; }
+  .vz-sistema .papeis button { flex: 1 0 auto; white-space: nowrap; }
+}
