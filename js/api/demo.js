@@ -52,6 +52,14 @@ function adicionarTeste(s) {
   return true;
 }
 
+// Capas de exemplo das lojas do piloto (fotos que vêm com o site). Só preenche quando a loja ainda não tem capa.
+const CAPAS = { 'l-dist': 'img/distribuidora.jpg', 'l-padaria': 'img/comercio.jpg' };
+function aplicarCapas(s) {
+  let mudou = false;
+  for (const l of s.lojas) if (!l.capa_path && CAPAS[l.id]) { l.capa_path = CAPAS[l.id]; mudou = true; }
+  return mudou;
+}
+
 // ---------- dados iniciais (Taguatinga Norte) -----------------------------------
 function semente() {
   const tn = { id: 'z-tag-norte', nome: 'Taguatinga Norte', cidade: 'Brasília', uf: 'DF', status: 'ativa', centro: { lat: -15.8150, lng: -48.0600 },
@@ -135,7 +143,7 @@ function semente() {
   ];
   const s = { versao: 2, zonas: [tn, ts], usuarios, organizacoes, membros, lojas, categorias, produtos, entregadores,
     pedidos: [], entregas: [], ofertas: [], eventos: [], pagamentos: [], lancamentos: [], repasses: [], ocorrencias: [], fotos: {}, seq: 1000 };
-  adicionarTeste(s);
+  adicionarTeste(s); aplicarCapas(s);
   return s;
 }
 
@@ -254,7 +262,7 @@ function verPedido(p, papel) {
 // ---------- API ---------------------------------------------------------------------
 export const api = {
   modo: 'demo',
-  async iniciar() { S = await ler(); if (!S || S.versao !== 2) { S = semente(); await gravar(S); } else if (adicionarTeste(S)) await gravar(S); },
+  async iniciar() { S = await ler(); if (!S || S.versao !== 2) { S = semente(); await gravar(S); } else if (adicionarTeste(S) | aplicarCapas(S)) await gravar(S); },
   ouvir(cb) { ouvintes.add(cb); return () => ouvintes.delete(cb); },
   async reiniciarDemo() { await transacao((s) => { Object.keys(s).forEach((k) => delete s[k]); Object.assign(s, semente()); }); },
   async tick() {   // em produção: pg_cron chama processar_ofertas()
@@ -283,7 +291,7 @@ export const api = {
   regras: (zonaId) => regras(zonaId || 'z-tag-norte'),
 
   // ----- arquivos
-  urlFoto: (path) => (path ? S.fotos[path] || null : null),
+  urlFoto: (path) => (path ? (path.startsWith('img/') ? path : S.fotos[path] || null) : null),   // img/… = foto de exemplo que vem com o site
   async subirFoto(lojaId, blob) {
     const dataUrl = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(blob); });
     const path = `lojas/${lojaId}/${uid()}.webp`;
