@@ -2,13 +2,13 @@
 // Base: estrutura do template Softfocus (React Bits Pro). Refinamento: entrada em camadas do motoboy (rua → palavra
 // da marca → piloto), fundo em grade cinética, botões com brilho na borda, cartões com luz que segue o cursor,
 // manifesto que acende com a rolagem, vitrine em carrossel 3D, checkout animado e planos com preço que rola.
-import { html, useState, useEffect, useRef, brl, aviso } from '../ui.js';
-import { Logo, Simbolo } from '../logo.js';
-import { BotaoTema } from '../tema.js';
-import { focoLiquido } from '../foco.js';
-import { BETA } from '../config.js';
-import { FundoGrade, useLuz, NumeroRolante, reduzMovimento } from '../efeitos.js';
-import { REGRAS_PADRAO as R, taxaEntrega, valorEntregador, modalidadesPermitidas, NOME_MODALIDADE } from '../regras.js';
+import { html, useState, useEffect, useRef, brl, aviso } from '../ui.js?v=202612222349';
+import { Logo, Simbolo } from '../logo.js?v=202612222349';
+import { BotaoTema } from '../tema.js?v=202612222349';
+import { focoLiquido } from '../foco.js?v=202612222349';
+import { BETA } from '../config.js?v=202612222349';
+import { FundoGrade, useLuz, NumeroRolante, reduzMovimento } from '../efeitos.js?v=202612222349';
+import { REGRAS_PADRAO as R, taxaEntrega, valorEntregador, modalidadesPermitidas, NOME_MODALIDADE } from '../regras.js?v=202612222349';
 
 const ir = (id) => (e) => { e?.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 const entrar = (modo) => (e) => { e?.preventDefault(); location.hash = '#/entrar' + (modo ? '?' + modo : ''); };
@@ -61,6 +61,12 @@ export function Inicio({ usuario }) {
   const [menu, setMenu] = useState(false);
   useRevelar(raiz);
   useLuz(raiz);
+  // desempenho: seções fora da tela pausam as animações em loop (pulso, fluxo da rota, brilho dos botões...)
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('vz-pausa', !e.isIntersecting)), { rootMargin: '120px 0px' });
+    raiz.current.querySelectorAll('section, .vz-final, footer').forEach((s) => io.observe(s));
+    return () => io.disconnect();
+  }, []);
   useEffect(() => {
     const f = () => setRolou(scrollY > 24);
     f(); addEventListener('scroll', f, { passive: true });
@@ -155,7 +161,7 @@ function Hero() {
     </svg>
     <div class="vz-hero-quadro">
       <div class="vz-hero-palco">
-        <div class="vz-hero-rua"><img src="img/entregador-bag.jpg" alt="Entregador VIZIN de costas, de moto, com a bag da marca numa rua arborizada do bairro" fetchpriority="high" /></div>
+        <div class="vz-hero-rua"><img src="img/entregador-bag.jpg" fetchpriority="high" alt="Entregador VIZIN de costas, de moto, com a bag da marca numa rua arborizada do bairro" fetchpriority="high" /></div>
         <svg class="vz-hero-rota" viewBox="0 0 2200 1115" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs><linearGradient id="vz-rota-g" x1="905" y1="958" x2="670" y2="846" gradientUnits="userSpaceOnUse">
             <stop offset="0" stop-color="#B8F34A" stop-opacity="0" /><stop offset=".25" stop-color="#B8F34A" stop-opacity=".95" /><stop offset="1" stop-color="#B8F34A" stop-opacity=".9" /></linearGradient></defs>
@@ -208,7 +214,7 @@ function Sobre() {
       const r = el.getBoundingClientRect(), c = r.top + r.height / 2;
       const p = Math.min(1, Math.max(0, (innerHeight * 0.9 - c) / (innerHeight * 0.5)));
       const aceso = p * (ps.length + 3);
-      ps.forEach((s, i) => s.style.setProperty('--o', Math.min(1, Math.max(0, aceso - i)).toFixed(3)));
+      ps.forEach((s, i) => { const v = Math.min(1, Math.max(0, aceso - i)).toFixed(3); if (s._o !== v) { s._o = v; s.style.setProperty('--o', v); } });
     };
     f(); addEventListener('scroll', f, { passive: true }); addEventListener('resize', f);
     return () => { removeEventListener('scroll', f); removeEventListener('resize', f); };
@@ -222,7 +228,7 @@ function Sobre() {
   return html`<section class="vz-sec vz-sobre" id="sobre">
     <span class="vz-rotulo centro">O que é a VIZIN</span>
     <h2 class="vz-manifesto" ref=${man}>${frase.map((p, i) => p.startsWith('[img:')
-      ? html`<span class="vz-pilula"><img src=${`img/${p.slice(5, -1)}.jpg`} alt="" /></span> `
+      ? html`<span class="vz-pilula"><img src=${`img/${p.slice(5, -1)}.jpg`} alt="" loading="lazy" decoding="async" /></span> `
       : html`<span class=${'vz-palavra' + (i > 7 ? ' suave' : '')}>${p}</span> `)}</h2>
     <p class="vz-sub" data-rv>Uma plataforma de comércio e logística hiperlocal: aproxima pessoas, estabelecimentos e entregadores independentes de um mesmo bairro, sem ser só mais um aplicativo de delivery.</p>
     <div class="vz-grade-cartoes">
@@ -267,7 +273,7 @@ function Vitrine() {
           const p = rel + dx / 320, ab = Math.abs(p);
           const st = `--p:${p.toFixed(3)}; --ab:${Math.min(ab, 2).toFixed(3)}; z-index:${10 - Math.round(ab * 2)}; opacity:${ab > 1.6 ? 0 : 1}`;
           return html`<figure class=${'vz-warp-carta' + (rel === 0 ? ' centro' : '') + (dx ? ' arrastando' : '')} style=${st} onClick=${() => rel !== 0 && !dx && mover(rel)}>
-            <img src=${`img/${c[0]}.jpg`} alt=${c[1]} draggable="false" />
+            <img src=${`img/${c[0]}.jpg`} alt=${c[1]} draggable="false" loading="lazy" decoding="async" />
             <span class="vz-warp-chip">${c[3]}</span>
             <figcaption><strong>${c[1]}</strong><small>${c[2]}</small></figcaption>
           </figure>`;
@@ -473,7 +479,7 @@ function Planos() {
     </div>
     <div class=${'vz-planos-grade n' + lista.length} key=${aba}>
       ${lista.map((p, i) => html`<article class=${'vz-plano vz-luz' + (p.destaque ? ' destaque vz-escuro' : '')} style=${`--i:${i}`}>
-        ${p.destaque && html`<div class="vz-plano-foto"><img src="img/entregador-bag.jpg" alt="" /></div>`}
+        ${p.destaque && html`<div class="vz-plano-foto"><img src="img/entregador-bag.jpg" alt="" loading="lazy" decoding="async" /></div>`}
         <div class="vz-plano-topo"><h3>${p.nome}</h3>${p.destaque && aba === 'lojas' && html`<span class="vz-selo lime">Vagas do piloto</span>`}</div>
         <p class="vz-plano-desc">${p.desc}</p>
         <div class="vz-preco"><strong><${Preco} valor=${p.preco} /></strong><small>${p.unid}</small></div>
@@ -519,7 +525,7 @@ function Duvidas() {
 function Final() {
   return html`<section class="vz-final">
     <div class="vz-final-quadro vz-escuro">
-      <img src="img/entregador-bag.jpg" alt="" />
+      <img src="img/entregador-bag.jpg" alt="" loading="lazy" decoding="async" />
       <div class="vz-final-texto" data-rv>
         <h2>Coloque o seu bairro<br/><span class="suave">em movimento</span></h2>
         <p>Cadastre a sua loja ou comece a entregar perto de casa. O piloto em Taguatinga Norte já está aberto.</p>

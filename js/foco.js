@@ -172,7 +172,8 @@ export function focoLiquido({ area, imagens, posicao = [0.5, 0.5], escuta = area
   }
 
   let ult = null;
-  const rel = (e) => [e.clientX - caixa.left, e.clientY - caixa.top];
+  let sujo = false;   // rolou a página: a caixa é medida de novo só quando o cursor mexer (evita layout forçado a cada rolagem)
+  const rel = (e) => { if (sujo) { caixa = area.getBoundingClientRect(); sujo = false; } return [e.clientX - caixa.left, e.clientY - caixa.top]; };
   const mover = (e) => {
     if (!ligado) return;
     const [x, y] = rel(e);
@@ -183,11 +184,12 @@ export function focoLiquido({ area, imagens, posicao = [0.5, 0.5], escuta = area
   const sair = () => { ult = null; };
   const ro = new ResizeObserver(() => { caixa = medir(); desenhar(); });
   const atualizarCaixa = () => { caixa = area.getBoundingClientRect(); };
+  const rolou = () => { sujo = true; };
   escuta.addEventListener('pointermove', mover, { passive: true });
   escuta.addEventListener('pointerdown', tocar, { passive: true });
   escuta.addEventListener('pointerleave', sair);
   escuta.addEventListener('pointerenter', atualizarCaixa);
-  addEventListener('scroll', atualizarCaixa, { passive: true });
+  addEventListener('scroll', rolou, { passive: true });
   ro.observe(area);
 
   return {
@@ -197,7 +199,7 @@ export function focoLiquido({ area, imagens, posicao = [0.5, 0.5], escuta = area
       cancelAnimationFrame(raf); ro.disconnect();
       escuta.removeEventListener('pointermove', mover); escuta.removeEventListener('pointerdown', tocar);
       escuta.removeEventListener('pointerleave', sair); escuta.removeEventListener('pointerenter', atualizarCaixa);
-      removeEventListener('scroll', atualizarCaixa);
+      removeEventListener('scroll', rolou);
       camadas.forEach((c) => { c.gl.getExtension('WEBGL_lose_context')?.loseContext(); c.cv.remove(); });
     },
   };

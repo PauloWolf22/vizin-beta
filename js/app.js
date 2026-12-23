@@ -1,15 +1,15 @@
-import { html, render, useState, useEffect, useRef, tentar, aviso, Avisos } from './ui.js';
-import { api } from './api/index.js';
-import { Logo } from './logo.js';
-import { BotaoTema } from './tema.js';
-import { useLuz, reduzMovimento, ativarBrilhoBotoes, FundoGrade } from './efeitos.js';
-import { focoLiquido } from './foco.js';
-import { BETA } from './config.js';
-import { Inicio } from './telas/inicio.js';
-import { TelaCliente } from './telas/cliente.js';
-import { TelaParceiro } from './telas/parceiro.js';
-import { TelaEntregador } from './telas/entregador.js';
-import { TelaOperador } from './telas/operador.js';
+import { html, render, useState, useEffect, useRef, tentar, aviso, Avisos } from './ui.js?v=202612222349';
+import { api } from './api/index.js?v=202612222349';
+import { Logo } from './logo.js?v=202612222349';
+import { BotaoTema } from './tema.js?v=202612222349';
+import { useLuz, reduzMovimento, ativarBrilhoBotoes, FundoGrade } from './efeitos.js?v=202612222349';
+import { focoLiquido } from './foco.js?v=202612222349';
+import { BETA } from './config.js?v=202612222349';
+import { Inicio } from './telas/inicio.js?v=202612222349';
+import { TelaCliente } from './telas/cliente.js?v=202612222349';
+import { TelaParceiro } from './telas/parceiro.js?v=202612222349';
+import { TelaEntregador } from './telas/entregador.js?v=202612222349';
+import { TelaOperador } from './telas/operador.js?v=202612222349';
 
 await api.iniciar();
 // Em produção quem roda isto é o pg_cron (processar_ofertas a cada minuto)

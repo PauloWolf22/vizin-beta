@@ -1,6 +1,6 @@
-import { html, useState, useEffect, useRef, brl, km, hora, tentar, aviso, Modal, Vazio, Mapa, useDados, useRelogio, comprimirImagem } from '../ui.js';
-import { NOME_MODALIDADE, ICONE_MODALIDADE, STATUS_PEDIDO, OCORRENCIAS, FALHAS_ENTREGA, METODOS, linkMaps, linkWaze } from '../regras.js';
-import { Chat, BotaoChat } from './comum.js';
+import { html, useState, useEffect, useRef, brl, km, hora, tentar, aviso, Modal, Vazio, Mapa, useDados, useRelogio, comprimirImagem } from '../ui.js?v=202612222349';
+import { NOME_MODALIDADE, ICONE_MODALIDADE, STATUS_PEDIDO, OCORRENCIAS, FALHAS_ENTREGA, METODOS, linkMaps, linkWaze, distanciaKm } from '../regras.js?v=202612222349';
+import { Chat, BotaoChat } from './comum.js?v=202612222349';
 
 export const STATUS_CADASTRO = {
   incompleto: ['cinza', 'Incompleto'], aguardando_verificacao: ['amarelo', 'Aguardando verificação'], em_analise: ['azul', 'Em análise'],
@@ -126,9 +126,17 @@ function useCompartilhar(api, en) {
   const ligarGps = () => {
     if (!navigator.geolocation) { setErro('Este aparelho não oferece GPS ao navegador'); return; }
     setErro(null); setLigado(true);
+    // o GPS pode disparar várias vezes por segundo: envia no máximo a cada 4 s (ou antes, se andou mais de 25 m)
+    let ultimo = null;
     vigia.current = navigator.geolocation.watchPosition(
-      (p) => api.enviarPosicao(en.id, { lat: p.coords.latitude, lng: p.coords.longitude, precisao: p.coords.accuracy, fonte: 'gps' }).catch((e) => { setErro(e.message); parar(false); }),
-      (e) => { setErro(e.code === 1 ? 'Permissão de localização negada no navegador' : 'Não foi possível obter o GPS agora'); parar(false); },
+      (p) => {
+        setErro(null);
+        const agora = Date.now(), pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+        if (ultimo && agora - ultimo.t < 4000 && distanciaKm(ultimo, pos) < 0.025) return;
+        ultimo = { ...pos, t: agora };
+        api.enviarPosicao(en.id, { lat: p.coords.latitude, lng: p.coords.longitude, precisao: p.coords.accuracy, fonte: 'gps' }).catch((e) => { setErro(e.message); parar(false); });
+      },
+      (e) => { if (e.code === 1) { setErro('Permissão de localização negada no navegador'); parar(false); } else setErro('Sinal de GPS fraco agora: continuamos tentando'); },   // só a recusa para; sinal fraco é passageiro
       { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
   };
   // demonstração: percorre o trajeto planejado em passos, como se o entregador estivesse andando

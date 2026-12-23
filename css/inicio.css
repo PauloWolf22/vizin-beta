@@ -786,7 +786,7 @@
 
 /* ---------- aurora: cor suave e lenta atrás de tudo, para o vidro ter o que desfocar ---------- */
 .vz-aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.vz-aurora i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .5; will-change: transform; }
+.vz-aurora i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .5; }
 .vz-aurora i:nth-child(1) { width: 46vmax; height: 46vmax; left: -12vmax; top: 18vh; background: radial-gradient(circle, rgba(184, 243, 74, .55), transparent 65%); animation: deriva1 26s ease-in-out infinite alternate; }
 .vz-aurora i:nth-child(2) { width: 52vmax; height: 52vmax; right: -16vmax; top: 40vh; background: radial-gradient(circle, rgba(64, 140, 255, .42), transparent 65%); animation: deriva2 32s ease-in-out infinite alternate; }
 .vz-aurora i:nth-child(3) { width: 38vmax; height: 38vmax; left: 30vw; bottom: -14vmax; background: radial-gradient(circle, rgba(127, 230, 207, .38), transparent 65%); animation: deriva3 28s ease-in-out infinite alternate; }
@@ -884,3 +884,20 @@
   color: var(--acento-txt); background: var(--acento-suave); border: 1px solid rgba(184, 243, 74, .35); vertical-align: middle; }
 .vz-nav-logo { display: inline-flex; align-items: center; }
 .vz-login-marca { display: flex; align-items: center; }
+
+/* ---------- desempenho (22/12/2026): a aurora fica parada ----------
+   Medido: com a aurora se movendo, cada cartão de vidro (backdrop-filter) precisa ser redesfocado a cada quadro
+   e a tela travava em 60 quadros por segundo com ~40% de quadros atrasados; parada, roda liso (144 q/s no monitor de teste).
+   As manchas ficam no meio do caminho que faziam antes, então a cor continua a mesma. */
+.vz-aurora i { animation: none !important; }
+.vz-aurora i:nth-child(1) { transform: translate(9vw, 11vh) scale(1.07); }
+.vz-aurora i:nth-child(2) { transform: translate(-11vw, -13vh) scale(.95); }
+.vz-aurora i:nth-child(3) { transform: translate(-8vw, -15vh) scale(1.1); }
+/* Botões do sistema: o aro fica parado em repouso (giro contínuo em 14+ botões por tela derrubava para 60 q/s com engasgos).
+   Com o cursor continua igual: o brilho desliza até o topo e o halo acende. */
+.vz-sistema :is(.pri, .sec), .vz-sistema :is(.pri, .sec):hover { animation: none; }
+/* Seção fora da tela: animações pausadas (o navegador continuava calculando todas a cada quadro) */
+.vz-pausa, .vz-pausa * { animation-play-state: paused !important; }
+/* Órbita dos botões em 240 passos (1,5° cada, ~27 atualizações por segundo): ao olho continua contínua,
+   e o navegador deixa de redesenhar o aro em todo quadro (medido: de 60 para ~140 q/s com a página parada). */
+:is(.vz-btn, .vz-sistema .pri, .vz-sistema .sec) { animation-timing-function: steps(240); }

@@ -1,7 +1,7 @@
 // Área do parceiro: empresa (organização) → lojas → pedidos, catálogo, dados, equipe, repasses.
-import { html, useState, useEffect, brl, km, hora, minutos, tentar, Modal, Foto, Vazio, Mapa, useDados, comprimirImagem, EMOJI_CATEGORIA, CATEGORIAS, LinhaTempo, useRelogio } from '../ui.js';
-import { STATUS_PEDIDO, STATUS_ENTREGA, METODOS, RESTRICOES, NOME_MODALIDADE, ICONE_MODALIDADE, linkMaps, CATEGORIAS_SUGERIDAS, normalizarNome, TIPOS_CUPOM, CUSTEIO_CUPOM, aplicarCupom, STATUS_PAGAMENTO } from '../regras.js';
-import { RelatarProblema } from './cliente.js';
+import { html, useState, useEffect, brl, km, hora, minutos, tentar, Modal, Foto, Vazio, Mapa, useDados, comprimirImagem, EMOJI_CATEGORIA, CATEGORIAS, LinhaTempo, useRelogio } from '../ui.js?v=202612222349';
+import { STATUS_PEDIDO, STATUS_ENTREGA, METODOS, RESTRICOES, NOME_MODALIDADE, ICONE_MODALIDADE, linkMaps, CATEGORIAS_SUGERIDAS, normalizarNome, TIPOS_CUPOM, CUSTEIO_CUPOM, aplicarCupom, STATUS_PAGAMENTO } from '../regras.js?v=202612222349';
+import { RelatarProblema } from './cliente.js?v=202612222349';
 
 const PAPEL = { dono: 'Dono', gerente: 'Gerente', atendente: 'Atendente' };
 

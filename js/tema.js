@@ -1,6 +1,6 @@
 // Tema claro/escuro, o mesmo em todas as telas (boas-vindas, login e sistema).
 // Ordem: ?tema=claro|escuro na URL > escolha salva > escuro (padrão da marca).
-import { html, useState, useEffect } from './ui.js';
+import { html, useState, useEffect } from './ui.js?v=202612222349';
 
 const CHAVE = 'vizin-tema';
 const daUrl = new URLSearchParams(location.search).get('tema');

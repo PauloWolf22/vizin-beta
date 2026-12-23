@@ -1,6 +1,5 @@
 // Peças de interface compartilhadas. Preact + htm sem build.
 import { html, render, useState, useEffect, useRef, useMemo, useCallback } from 'https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/standalone.module.js';
-import * as L from 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 
 export { html, render, useState, useEffect, useRef, useMemo, useCallback };
 
@@ -69,6 +68,18 @@ export async function comprimirImagem(arquivo, lado = 1200, qualidade = 0.82) {
 }
 
 // ---------- Mapa (Leaflet + OpenStreetMap) ---------------------------------------
+// O Leaflet (~400 KB) só é baixado quando a primeira tela com mapa abre: a página inicial e o login não esperam por ele.
+let L = null, carregandoL = null;
+const LEAFLET = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+const carregarLeaflet = () => carregandoL ||= (() => {
+  let css = document.querySelector('link[data-leaflet]'), estilo = Promise.resolve();
+  if (!css) {
+    css = document.createElement('link'); css.rel = 'stylesheet'; css.href = LEAFLET + 'leaflet.css'; css.dataset.leaflet = '';
+    estilo = new Promise((ok) => { css.onload = css.onerror = ok; setTimeout(ok, 4000); });   // mapa montado sem o CSS sai torto
+    document.head.insertBefore(css, document.querySelector('link[href^="css/"]'));   // antes do CSS do app, que sobrescreve o do Leaflet
+  }
+  return Promise.all([import(LEAFLET + 'leaflet-src.esm.js'), estilo]).then(([m]) => (L = m)).catch((e) => { carregandoL = null; throw e; });
+})();
 const pino = (cor, texto) => L.divIcon({
   className: 'pino-wrap', iconSize: [30, 30], iconAnchor: [15, 28],
   html: `<div class="pino" style="--c:${cor}"><span>${texto || ''}</span></div>`,
@@ -80,16 +91,21 @@ export function Mapa({ centro, zoom = 14, marcadores = [], circulos = [], linhas
   const camada = useRef(null);
   const clique = useRef(aoClicar);
   clique.current = aoClicar;
+  const [pronto, setPronto] = useState(!!L);
+  const [falhou, setFalhou] = useState(false);
 
   useEffect(() => {
+    if (!L) { let vivo = true; carregarLeaflet().then(() => vivo && setPronto(true)).catch(() => vivo && setFalhou(true)); return () => { vivo = false; }; }
     const m = L.map(ref.current, { zoomControl: true, attributionControl: true }).setView([centro.lat, centro.lng], zoom);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
     camada.current = L.layerGroup().addTo(m);
     m.on('click', (e) => clique.current && clique.current({ lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6) }));
     mapa.current = m;
     const t = setTimeout(() => m.invalidateSize(), 50);
-    return () => { clearTimeout(t); m.remove(); };
-  }, []);
+    // Se a pessoa troca de tela no meio do zoom, o Leaflet termina a animação 250 ms depois e quebra (_leaflet_pos):
+    // espera o zoom acabar para desmontar.
+    return () => { clearTimeout(t); mapa.current = camada.current = null; m.stop(); if (m._animatingZoom) setTimeout(() => m.remove(), 320); else m.remove(); };
+  }, [pronto]);
 
   useEffect(() => {
     const g = camada.current; if (!g) return;
@@ -101,9 +117,9 @@ export function Mapa({ centro, zoom = 14, marcadores = [], circulos = [], linhas
       const x = L.marker([mk.lat, mk.lng], { icon: pino(mk.cor || '#B8F34A', mk.icone) }).addTo(g);
       if (mk.rotulo) x.bindTooltip(mk.rotulo);
     });
-  }, [JSON.stringify(marcadores), JSON.stringify(circulos), JSON.stringify(linhas), JSON.stringify(poligonos)]);
+  }, [pronto, JSON.stringify(marcadores), JSON.stringify(circulos), JSON.stringify(linhas), JSON.stringify(poligonos)]);
 
-  return html`<div class="mapa" ref=${ref} style=${`height:${altura}px`}></div>`;
+  return html`<div class="mapa" ref=${ref} style=${`height:${altura}px`}>${!pronto && html`<div class="mapa-carregando">${falhou ? "Não deu para carregar o mapa agora. Confira a internet." : "Carregando mapa…"}</div>`}</div>`;
 }
 
 // Hook: recarrega dados quando qualquer coisa muda (outra aba, tempo real)

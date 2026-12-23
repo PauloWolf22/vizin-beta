@@ -1,7 +1,7 @@
 // Efeitos visuais da página de boas-vindas: fundo em grade cinética, luz que segue o cursor nos cartões
 // e número que rola dígito a dígito. Tudo leve (canvas 2D e CSS) e desligado com "reduzir movimento".
-import { html, useEffect, useRef } from './ui.js';
-import { useTema } from './tema.js';
+import { html, useEffect, useRef } from './ui.js?v=202612222349';
+import { useTema } from './tema.js?v=202612222349';
 
 export const reduzMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -16,12 +16,17 @@ export function FundoGrade() {
     const lima = claro ? '74, 125, 10' : '184, 243, 74';
     const PASSO = 36, RAIO = 170, FORCA = 16;
     let W = 0, H = 0, dpr = 1, mx = -9999, my = -9999, alvoX = -9999, alvoY = -9999, ondas = [], raf = 0, parado = false;
+    // Só anima enquanto há movimento (cursor chegando ou onda do clique); depois desenha o último quadro e descansa.
+    const acordar = () => { if (!raf && !parado) raf = requestAnimationFrame(desenhar); };
     const medir = () => {
       dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
       cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (parado) desenhar(performance.now()); else acordar();
     };
     const desenhar = (t) => {
+      raf = 0;
       mx += (alvoX - mx) * 0.12; my += (alvoY - my) * 0.12;
+      if (Math.abs(alvoX - mx) < 0.3 && Math.abs(alvoY - my) < 0.3) { mx = alvoX; my = alvoY; }
       ondas = ondas.filter((o) => t - o.t < 1600);
       cx.clearRect(0, 0, W, H);
       const ox = (W % PASSO) / 2, oy = (H % PASSO) / 2;
@@ -38,17 +43,18 @@ export function FundoGrade() {
         const s = 1.1 + brilho * 1.4;
         cx.fillRect(x + dx - s / 2, y + dy - s / 2, s, s);
       }
-      if (!parado) raf = requestAnimationFrame(desenhar);
+      const mexendo = ondas.length > 0 || mx !== alvoX || my !== alvoY;
+      if (mexendo && !parado) raf = requestAnimationFrame(desenhar);
     };
-    const mover = (e) => { alvoX = e.clientX; alvoY = e.clientY; if (mx < -999) { mx = alvoX; my = alvoY; } };
-    const sair = () => { alvoX = alvoY = -9999; };
-    const clicar = (e) => { if (!reduzMovimento()) ondas.push({ x: e.clientX, y: e.clientY, t: performance.now() }); };
-    const visib = () => { parado = document.hidden; if (!parado) raf = requestAnimationFrame(desenhar); };
+    const mover = (e) => { if (e.pointerType === 'touch') return; alvoX = e.clientX; alvoY = e.clientY; if (mx < -999) { mx = alvoX; my = alvoY; } acordar(); };
+    const sair = () => { alvoX = alvoY = -9999; mx = my = -9999; acordar(); };
+    const clicar = (e) => { if (!reduzMovimento()) ondas.push({ x: e.clientX, y: e.clientY, t: performance.now() }); acordar(); };
+    const visib = () => { parado = document.hidden; if (parado) { cancelAnimationFrame(raf); raf = 0; } else acordar(); };
     medir();
     addEventListener('resize', medir); addEventListener('pointermove', mover, { passive: true });
     addEventListener('pointerdown', clicar, { passive: true }); document.addEventListener('pointerleave', sair);
     document.addEventListener('visibilitychange', visib);
-    if (reduzMovimento()) { parado = true; desenhar(0); } else raf = requestAnimationFrame(desenhar);
+    if (reduzMovimento()) { parado = true; desenhar(0); } else acordar();
     return () => { cancelAnimationFrame(raf); parado = true; removeEventListener('resize', medir); removeEventListener('pointermove', mover);
       removeEventListener('pointerdown', clicar); document.removeEventListener('pointerleave', sair); document.removeEventListener('visibilitychange', visib); };
   }, [tema]);
@@ -61,8 +67,10 @@ export function useLuz(raiz) {
     let pend = null, raf = 0;
     const aplicar = () => {
       raf = 0; const e = pend;
-      raiz.current?.querySelectorAll('.vz-luz').forEach((el) => {
-        const r = el.getBoundingClientRect();
+      // primeiro mede todos, depois escreve (ler e escrever intercalado forçava um layout por cartão)
+      const els = [...(raiz.current?.querySelectorAll('.vz-luz') || [])], rs = els.map((el) => el.getBoundingClientRect());
+      els.forEach((el, i) => {
+        const r = rs[i];
         if (r.bottom < -200 || r.top > innerHeight + 200) return;
         el.style.setProperty('--lx', (e.clientX - r.left).toFixed(0) + 'px');
         el.style.setProperty('--ly', (e.clientY - r.top).toFixed(0) + 'px');
@@ -110,7 +118,9 @@ export function ativarBrilhoBotoes() {
   const sair = (b) => {
     cancelAnimationFrame(giro.get(b));
     const a = angulo(b) % 360;
-    b.style.removeProperty('--g1'); b.classList.remove('girando', 'no-topo');
+    b.classList.remove('girando', 'no-topo');
+    if (getComputedStyle(b).animationName === 'none') { b.style.setProperty('--g1', a.toFixed(2) + 'deg'); return; }   // aro parado (sistema): fica onde está
+    b.style.removeProperty('--g1');
     b.style.animationDelay = `${-(a / 360) * ORBITA_S}s`;   // continua a órbita de onde parou
   };
   document.addEventListener('pointerover', (e) => {

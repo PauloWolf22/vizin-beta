@@ -3,8 +3,8 @@
 // BroadcastChannel avisa as outras abas (tempo real). Mesma interface de api/supabase.js.
 // As regras de estado espelham supabase/migrations/002_regras.sql.
 
-import * as R from '../regras.js';
-import { PAGAMENTO_TESTE } from '../config.js';
+import * as R from '../regras.js?v=202612222349';
+import { PAGAMENTO_TESTE } from '../config.js?v=202612222349';
 
 const DB = 'vizin-demo';
 const CANAL = new BroadcastChannel('vizin-demo');
@@ -13,12 +13,15 @@ let S = null;
 let usuarioId = sessionStorage.getItem('vizin-usuario');
 
 // ---------- armazenamento ---------------------------------------------------
-const idb = () => new Promise((ok, erro) => {
+// Uma conexão só, reaproveitada (antes cada leitura e gravação abria uma nova e nunca fechava).
+let conexao = null;
+const idb = () => conexao ||= new Promise((ok, erro) => {
   const q = indexedDB.open(DB, 1);
   q.onupgradeneeded = () => q.result.createObjectStore('kv');
-  q.onsuccess = () => ok(q.result); q.onerror = () => erro(q.error);
+  q.onsuccess = () => { const db = q.result; db.onversionchange = () => { db.close(); conexao = null; }; db.onclose = () => { conexao = null; }; ok(db); };
+  q.onerror = () => { conexao = null; erro(q.error); };
 });
-const ler = async () => { const db = await idb(); return new Promise((ok) => { const q = db.transaction('kv').objectStore('kv').get('estado'); q.onsuccess = () => ok(q.result || null); }); };
+const ler = async () => { const db = await idb(); return new Promise((ok, erro) => { const q = db.transaction('kv').objectStore('kv').get('estado'); q.onsuccess = () => ok(q.result || null); q.onerror = () => erro(q.error); }); };
 const gravar = async (e) => { const db = await idb(); return new Promise((ok, erro) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(e, 'estado'); tx.oncomplete = ok; tx.onerror = () => erro(tx.error); }); };
 
 const uid = () => crypto.randomUUID();
@@ -30,14 +33,16 @@ const avisar = () => ouvintes.forEach((cb) => cb());
 async function transacao(fn) {
   return navigator.locks.request('vizin-db', async () => {
     S = (await ler()) || semente(); migrar(S);
-    const r = await fn(S);
-    await gravar(S);
+    let r;
+    try { r = await fn(S); await gravar(S); }
+    catch (e) { S = (await ler().catch(() => null)) || S; throw e; }   // falhou no meio: descarta as mudanças pela metade
     CANAL.postMessage('mudou');
     avisar();
     return r;
   });
 }
-CANAL.onmessage = async () => { S = (await ler()) || S; avisar(); };
+// outra aba gravou: relê dentro da trava, para não trocar o estado no meio de uma gravação desta aba
+CANAL.onmessage = () => navigator.locks.request('vizin-db', async () => { S = (await ler().catch(() => null)) || S; }).then(avisar);
 
 // Conta de teste: cliente + gerente da loja fundadora + entregador de moto aprovado, para ver todas as áreas.
 // Entra também em dados de demonstração já existentes (sem apagar nada).
@@ -600,6 +605,7 @@ export const api = {
     return transacao(() => {
       const p = S.pedidos.find((q) => q.id === pedidoId && q.cliente_id === usuarioId) || falha('Pedido não encontrado');
       const pg = pagamentoDo(p.id);
+      if (!['aprovar', 'recusar', 'pendente'].includes(resultado)) falha('Resultado de teste inválido');
       if (!pg?.teste) falha('Este pedido não usa o pagamento de teste');
       if (p.status !== 'aguardando_pagamento') falha('Este pedido não está aguardando pagamento');
       if (pg.status === 'recusado') { pg.status = 'aguardando'; historicoPg(pg, 'nova_tentativa'); }
