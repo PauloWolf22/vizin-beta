@@ -303,3 +303,4 @@
 @media (prefers-reduced-transparency: reduce) {
   .vz { --vidro-caixa: linear-gradient(160deg, rgba(22, 38, 62, .92), rgba(16, 29, 50, .92)); }
 }
+.mp-caixa { border-color: color-mix(in srgb, #00b1ea 40%, var(--vidro-aro)) !important; } .mp-vantagens { margin: .4rem 0 .6rem 1.1rem; display: grid; gap: .25rem; font-size: .88rem; color: var(--texto-2); }

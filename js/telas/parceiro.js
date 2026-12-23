@@ -1,7 +1,7 @@
 // Área do parceiro: empresa (organização) → lojas → pedidos, catálogo, dados, equipe, repasses.
-import { html, useState, useEffect, brl, km, hora, minutos, tentar, Modal, Foto, Vazio, Mapa, useDados, comprimirImagem, EMOJI_CATEGORIA, CATEGORIAS, LinhaTempo, useRelogio } from '../ui.js?v=202612232030';
-import { STATUS_PEDIDO, STATUS_ENTREGA, METODOS, RESTRICOES, NOME_MODALIDADE, ICONE_MODALIDADE, linkMaps, CATEGORIAS_SUGERIDAS, normalizarNome, TIPOS_CUPOM, CUSTEIO_CUPOM, aplicarCupom, STATUS_PAGAMENTO } from '../regras.js?v=202612232030';
-import { RelatarProblema } from './cliente.js?v=202612232030';
+import { html, useState, useEffect, brl, km, hora, minutos, tentar, Modal, Foto, Vazio, Mapa, useDados, comprimirImagem, EMOJI_CATEGORIA, CATEGORIAS, LinhaTempo, useRelogio } from '../ui.js?v=202612232050';
+import { STATUS_PEDIDO, STATUS_ENTREGA, METODOS, RESTRICOES, NOME_MODALIDADE, ICONE_MODALIDADE, linkMaps, CATEGORIAS_SUGERIDAS, normalizarNome, TIPOS_CUPOM, CUSTEIO_CUPOM, aplicarCupom, STATUS_PAGAMENTO } from '../regras.js?v=202612232050';
+import { RelatarProblema } from './cliente.js?v=202612232050';
 
 const PAPEL = { dono: 'Dono', gerente: 'Gerente', atendente: 'Atendente' };
 
@@ -499,6 +499,19 @@ function Empresa({ api, empresa }) {
         ${empresa.condicao_ate && html`<dt>Condição especial até</dt><dd>${new Date(empresa.condicao_ate).toLocaleDateString('pt-BR')}</dd>`}
       </dl>
       <p class="dica">Condições comerciais são definidas no contrato com o VIZIN.</p>
+    </div>
+    <div class="caixa mp-caixa">
+      <h3>Recebimentos pelo app · Mercado Pago</h3>
+      ${empresa.mp_conectado
+        ? html`<p class="verde"><b>Conectado</b>${empresa.mp_conectado_em ? ' desde ' + new Date(empresa.mp_conectado_em).toLocaleDateString('pt-BR') : ''}${empresa.mp_conta_teste ? ' (conta de teste)' : ''}.</p>
+          <p class="dica">Pix e cartão pagos no app caem direto na conta Mercado Pago da empresa. A parte do VIZIN sai sozinha na hora (split): ninguém segura o seu dinheiro. Pix custa ~0,99% pelo Mercado Pago.</p>
+          ${['dono', 'gerente'].includes(empresa.papel) && html`<div class="acoes"><button class="sec pequeno" onClick=${() => confirm('Desconectar o Mercado Pago? O pagamento pelo app e a entrega a pé param até conectar de novo.') && tentar(() => api.desconectarMercadoPago(empresa.id), 'Mercado Pago desconectado')}>Desconectar</button></div>`}`
+        : html`<p>Conecte a conta Mercado Pago da empresa para receber Pix e cartão pelo app. É o pagamento pelo app que libera a <b>entrega a pé</b>.</p>
+          <ul class="mp-vantagens"><li>Dinheiro direto na sua conta, sem intermediário</li><li>Pix aprovado em segundos, sem conferir extrato</li><li>Pix ~0,99% · cartão ~4,98% (taxas do Mercado Pago)</li></ul>
+          ${['dono', 'gerente'].includes(empresa.papel)
+            ? html`<div class="acoes"><button class="pri" onClick=${() => tentar(() => api.conectarMercadoPago(empresa.id), api.modo === 'demo' ? 'Conectado (demonstração)' : null)}>Conectar Mercado Pago</button></div>
+              ${api.modo === 'demo' && html`<p class="dica">Demonstração: na versão real abre a tela do Mercado Pago para a loja autorizar com o login dela.</p>`}`
+            : html`<p class="dica">Peça ao dono ou gerente para conectar.</p>`}`}
     </div>
     <div class="caixa">
       <h3>Equipe</h3>

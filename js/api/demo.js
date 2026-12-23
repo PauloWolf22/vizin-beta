@@ -3,8 +3,8 @@
 // BroadcastChannel avisa as outras abas (tempo real). Mesma interface de api/supabase.js.
 // As regras de estado espelham supabase/migrations/002_regras.sql.
 
-import * as R from '../regras.js?v=202612232030';
-import { PAGAMENTO_TESTE } from '../config.js?v=202612232030';
+import * as R from '../regras.js?v=202612232050';
+import { PAGAMENTO_TESTE } from '../config.js?v=202612232050';
 
 const DB = 'vizin-demo';
 const CANAL = new BroadcastChannel('vizin-demo');
@@ -103,6 +103,8 @@ function migrar(s) {
   }
   // a pé de verdade (23/12/2026): o limite de 3 kg barrava quase todo produto e ninguém a pé ficava disponível.
   // Agora 8 kg / 2 km de rota e, na demonstração, vizinhos já online perto das lojas (Marta a pé e Lucas de bike).
+  // Mercado Pago (23/12/2026): empresas da demonstração já começam conectadas (conta de teste)
+  if (!feito('mp-v1')) for (const o of s.organizacoes) if (o.mp_conectado === undefined) { o.mp_conectado = true; o.mp_conectado_em = new Date().toISOString(); o.mp_conta_teste = true; }
   if (!feito('a_pe-v3')) {
     for (const z of s.zonas) {
       const r = z.regras;
@@ -555,7 +557,7 @@ export const api = {
     return res.slice(0, 40);
   },
   // métodos que o cliente pode escolher nesta loja (online só aparece quando há integração; no beta, o simulador TESTE)
-  metodosLoja(l) { return [...(PAGAMENTO_TESTE && l.aceita_pagamento_app !== false ? ['online_teste'] : []), ...l.metodos_pagamento]; },
+  metodosLoja(l) { return [...(PAGAMENTO_TESTE && l.aceita_pagamento_app !== false && orgPorId(l.organizacao_id)?.mp_conectado !== false ? ['online_teste'] : []), ...l.metodos_pagamento]; },
   async cotar(lojaId, itens, { cupom = '', kmReal = null, metodo = null } = {}) {
     const x = eu(), l = lojaPorId(lojaId);
     if (!x?.local || !l) return null;
@@ -660,6 +662,19 @@ export const api = {
   },
 
   // ----- parceiro
+  // MERCADO PAGO (demonstração): em produção é o OAuth da Edge Function mp-conectar; aqui só marca a empresa como conectada.
+  async conectarMercadoPago(orgId) {
+    return transacao(() => {
+      if (!ehMembro(orgId, ['dono', 'gerente'])) falha('Só dono ou gerente conecta o Mercado Pago');
+      const o = orgPorId(orgId); o.mp_conectado = true; o.mp_conectado_em = agora(); o.mp_conta_teste = true;
+    });
+  },
+  async desconectarMercadoPago(orgId) {
+    return transacao(() => {
+      if (!ehMembro(orgId, ['dono', 'gerente'])) falha('Sem permissão');
+      const o = orgPorId(orgId); o.mp_conectado = false; o.mp_conectado_em = null;
+    });
+  },
   async minhasEmpresas() {
     const x = exigir();
     return S.membros.filter((m) => m.usuario_id === x.id).map((m) => {
@@ -672,6 +687,7 @@ export const api = {
     return transacao(() => {
       const x = exigir(); if (!n?.trim()) falha('Informe o nome da empresa');
       const o = { id: uid(), nome: n.trim(), documento, status: 'pendente', fundador: false, assinatura_mensal: 0, comissao_pct: 0, condicao_ate: null, criado_em: agora() };
+      o.mp_conectado = false;   // empresa nova conecta o próprio Mercado Pago
       S.organizacoes.push(o); S.membros.push({ organizacao_id: o.id, usuario_id: x.id, papel: 'dono' });
       return o;
     });
