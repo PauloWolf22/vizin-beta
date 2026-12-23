@@ -1,15 +1,15 @@
-import { html, render, useState, useEffect, useRef, tentar, aviso, Avisos } from './ui.js?v=202612222349';
-import { api } from './api/index.js?v=202612222349';
-import { Logo } from './logo.js?v=202612222349';
-import { BotaoTema } from './tema.js?v=202612222349';
-import { useLuz, reduzMovimento, ativarBrilhoBotoes, FundoGrade } from './efeitos.js?v=202612222349';
-import { focoLiquido } from './foco.js?v=202612222349';
-import { BETA } from './config.js?v=202612222349';
-import { Inicio } from './telas/inicio.js?v=202612222349';
-import { TelaCliente } from './telas/cliente.js?v=202612222349';
-import { TelaParceiro } from './telas/parceiro.js?v=202612222349';
-import { TelaEntregador } from './telas/entregador.js?v=202612222349';
-import { TelaOperador } from './telas/operador.js?v=202612222349';
+import { html, render, useState, useEffect, useRef, tentar, aviso, Avisos } from './ui.js?v=202612230013';
+import { api } from './api/index.js?v=202612230013';
+import { Logo } from './logo.js?v=202612230013';
+import { BotaoTema } from './tema.js?v=202612230013';
+import { useLuz, reduzMovimento, ativarBrilhoBotoes, FundoGrade } from './efeitos.js?v=202612230013';
+import { focoLiquido } from './foco.js?v=202612230013';
+import { BETA } from './config.js?v=202612230013';
+import { Inicio } from './telas/inicio.js?v=202612230013';
+import { TelaCliente } from './telas/cliente.js?v=202612230013';
+import { TelaParceiro } from './telas/parceiro.js?v=202612230013';
+import { TelaEntregador } from './telas/entregador.js?v=202612230013';
+import { TelaOperador } from './telas/operador.js?v=202612230013';
 
 await api.iniciar();
 // Em produção quem roda isto é o pg_cron (processar_ofertas a cada minuto)
@@ -21,6 +21,19 @@ const PAPEIS = [
   ['entregador', 'Entregar', '🚲'],
   ['operador', 'Operação VIZIN', '🧭'],
 ];
+
+// Link direto para testar (só na demonstração): #/teste abre o sistema já logado na conta de teste.
+// #/teste?parceiro | ?entregador | ?cliente escolhe a área; #/teste?admin entra como Operador VIZIN.
+const atalhoTeste = () => {
+  const h = location.hash; if (api.modo !== 'demo' || !h.startsWith('#/teste')) return;
+  const area = h.split('?')[1], alvo = area === 'admin' ? 'u-op' : 'u-teste';
+  const jaDentro = api.sessao()?.id === alvo;   // mesma conta já aberta: recarrega para trocar de área
+  if (area === 'admin') sessionStorage.removeItem('vizin-papel-u-op');
+  else sessionStorage.setItem('vizin-papel-u-teste', ['parceiro', 'entregador', 'cliente'].includes(area) ? area : 'cliente');
+  history.replaceState(null, '', '#/app');
+  if (jaDentro) location.reload(); else api.entrar(alvo);
+};
+atalhoTeste(); addEventListener('hashchange', atalhoTeste);   // registrado antes do App: ele já lê #/app
 
 // Rotas por hash: (vazio) = boas-vindas · #/entrar[?parceiro|entregador|cliente] = login · #/app = sistema
 const lerRota = () => {

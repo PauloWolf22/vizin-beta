@@ -1,6 +1,6 @@
-import { html, useState, useEffect, useRef, brl, km, hora, tentar, aviso, Modal, Vazio, Mapa, useDados, useRelogio, comprimirImagem } from '../ui.js?v=202612222349';
-import { NOME_MODALIDADE, ICONE_MODALIDADE, STATUS_PEDIDO, OCORRENCIAS, FALHAS_ENTREGA, METODOS, linkMaps, linkWaze, distanciaKm } from '../regras.js?v=202612222349';
-import { Chat, BotaoChat } from './comum.js?v=202612222349';
+import { html, useState, useEffect, useRef, brl, km, hora, tentar, aviso, Modal, Vazio, Mapa, useDados, useRelogio, comprimirImagem } from '../ui.js?v=202612230013';
+import { NOME_MODALIDADE, ICONE_MODALIDADE, STATUS_PEDIDO, OCORRENCIAS, FALHAS_ENTREGA, METODOS, linkMaps, linkWaze, distanciaKm } from '../regras.js?v=202612230013';
+import { Chat, BotaoChat } from './comum.js?v=202612230013';
 
 export const STATUS_CADASTRO = {
   incompleto: ['cinza', 'Incompleto'], aguardando_verificacao: ['amarelo', 'Aguardando verificação'], em_analise: ['azul', 'Em análise'],

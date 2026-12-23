@@ -2,13 +2,13 @@
 // Base: estrutura do template Softfocus (React Bits Pro). Refinamento: entrada em camadas do motoboy (rua → palavra
 // da marca → piloto), fundo em grade cinética, botões com brilho na borda, cartões com luz que segue o cursor,
 // manifesto que acende com a rolagem, vitrine em carrossel 3D, checkout animado e planos com preço que rola.
-import { html, useState, useEffect, useRef, brl, aviso } from '../ui.js?v=202612222349';
-import { Logo, Simbolo } from '../logo.js?v=202612222349';
-import { BotaoTema } from '../tema.js?v=202612222349';
-import { focoLiquido } from '../foco.js?v=202612222349';
-import { BETA } from '../config.js?v=202612222349';
-import { FundoGrade, useLuz, NumeroRolante, reduzMovimento } from '../efeitos.js?v=202612222349';
-import { REGRAS_PADRAO as R, taxaEntrega, valorEntregador, modalidadesPermitidas, NOME_MODALIDADE } from '../regras.js?v=202612222349';
+import { html, useState, useEffect, useRef, brl, aviso } from '../ui.js?v=202612230013';
+import { Logo, Simbolo } from '../logo.js?v=202612230013';
+import { BotaoTema } from '../tema.js?v=202612230013';
+import { focoLiquido } from '../foco.js?v=202612230013';
+import { BETA } from '../config.js?v=202612230013';
+import { FundoGrade, useLuz, NumeroRolante, reduzMovimento } from '../efeitos.js?v=202612230013';
+import { REGRAS_PADRAO as R, taxaEntrega, valorEntregador, modalidadesPermitidas, NOME_MODALIDADE } from '../regras.js?v=202612230013';
 
 const ir = (id) => (e) => { e?.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 const entrar = (modo) => (e) => { e?.preventDefault(); location.hash = '#/entrar' + (modo ? '?' + modo : ''); };
