@@ -237,3 +237,69 @@
 .vz-sistema .acoes.inicio { justify-content: flex-start; }
 .vz-sistema .previa-cliente .selo { justify-self: start; } .vz-sistema .previa-cliente p.dica { font-size: .82rem; }
 .mapa { position: relative; } .mapa-carregando { position: absolute; inset: 0; display: grid; place-items: center; font-size: .85rem; color: var(--texto-2, #9aa6b2); }
+.qr-pix { display: grid; justify-items: center; gap: .6rem; padding: 1rem; border-radius: var(--raio-p, 14px); background: var(--vidro-interno, rgba(255,255,255,.05)); }
+.qr-pix-img { width: 190px; aspect-ratio: 1; padding: 8px; border-radius: 12px; background: #fff; display: grid; place-items: center; color: #101D32; font-size: .8rem; text-align: center; }
+.qr-pix-img svg { width: 100%; height: 100%; }
+.qr-pix.teste .qr-pix-img { outline: 3px dashed #f5c542; outline-offset: 3px; }
+.qr-pix-codigo { width: 100%; font-size: .8rem; }
+.qr-pix-codigo textarea { font: 500 .72rem/1.35 ui-monospace, monospace; word-break: break-all; resize: none; }
+.formas-app { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem; }
+.formas-app label { display: grid; gap: .15rem; padding: .7rem .8rem; border-radius: 12px; border: 1px solid var(--vidro-borda); cursor: pointer; }
+.formas-app label.on { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento) inset; }
+.formas-app input { display: none; }
+.formas-app small { color: var(--texto-2); font-size: .75rem; }
+.guia-demo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding: .6rem .8rem; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--acento) 55%, transparent); background: color-mix(in srgb, var(--acento) 8%, transparent); font-size: .85rem; }
+.guia-demo b { color: var(--acento-txt, var(--acento)); }
+.ape-destaque { border: 1px solid color-mix(in srgb, var(--acento) 50%, transparent); background: color-mix(in srgb, var(--acento) 10%, transparent); border-radius: 12px; padding: .6rem .8rem; }
+.cartao-teste { display: grid; gap: .2rem; padding: .9rem 1rem; border-radius: 14px; background: linear-gradient(135deg, rgba(184,243,74,.22), rgba(64,140,255,.18)); border: 1px solid var(--vidro-borda); } .cartao-teste small { color: var(--texto-2); font-size: .75rem; }
+.vz-sistema .voltar-demo { position: relative; z-index: 2; margin: .6rem auto 0; width: min(1180px, calc(100% - 2rem)); }
+
+/* ===================== VIDRO 2 (23/12/2026) =====================
+   Pedido: "mais parecida com vidro, opacidade menor vendo o fundo, blur maior".
+   Tinta bem mais transparente, desfoque maior com saturação (a cor do fundo atravessa), aro de luz como borda de vidro.
+   Caixa dentro de caixa NÃO desfoca de novo: o navegador não desfoca vidro sobre vidro e só gastaria GPU (tique ao rolar). */
+.vz {
+  --vidro-blur: blur(34px) saturate(1.9) brightness(1.06);
+  --vidro-caixa: linear-gradient(160deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .012) 42%, rgba(255, 255, 255, .035));
+  --vidro-aro: rgba(255, 255, 255, .16);
+  --vidro-sombra: inset 0 1px 0 rgba(255, 255, 255, .30), inset 1px 0 0 rgba(255, 255, 255, .07), inset 0 -1px 0 rgba(255, 255, 255, .04),
+    inset 0 0 26px rgba(255, 255, 255, .025), 0 28px 64px -34px rgba(0, 0, 0, .7);
+  --vidro-interno: rgba(255, 255, 255, .04);
+  --vidro: rgba(11, 21, 38, .34);
+}
+[data-tema='claro'] .vz {
+  --vidro-blur: blur(34px) saturate(1.7) brightness(1.04);
+  --vidro-caixa: linear-gradient(160deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .3) 50%, rgba(255, 255, 255, .44));
+  --vidro-aro: rgba(255, 255, 255, .9);
+  --vidro-sombra: inset 0 1px 0 #fff, inset 1px 0 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(16, 29, 50, .06), 0 26px 56px -30px rgba(16, 29, 50, .26);
+  --vidro-interno: rgba(255, 255, 255, .45);
+  --vidro: rgba(255, 255, 255, .5);
+}
+[data-tema='claro'] .vz .vz-escuro, .vz-escuro {
+  --vidro-caixa: linear-gradient(160deg, rgba(30, 50, 82, .5), rgba(16, 29, 50, .38) 50%, rgba(16, 29, 50, .46));
+}
+/* mais cor no fundo para o vidro ter o que mostrar (continua parado: sem custo por quadro) */
+.vz-aurora i { opacity: .68; }
+[data-tema='claro'] .vz-aurora i { opacity: .5; }
+
+.vz-cartao, .vz-modal, .vz-aviso, .vz-stat, .vz-plano, .vz-seletor, .vz-abas, .vz-acesso-cartao, .vz-demo, .vz-como-tela,
+.vz-rodape-news form, .vz-login-cartao, .vz-calc, .vz-faq-item, .vz-contato, .vz-hero-cartao,
+.vz-sistema :is(.card-loja, .card-produto, .carrinho, .card-pedido, .coluna, .linha-produto, .plano, .veiculo, .cartoes-numeros > div,
+  .extrato li, .oferta, .entrega-atual, .tabela, .modal, .aviso, .empresa, .caixa, .upload, .lojas-empresa button, .saldo-grande, .onboarding > .caixa) {
+  -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
+}
+/* vidro dentro de vidro: só a tinta, sem segundo desfoque */
+.vz-sistema :is(.modal, .caixa, .card-pedido, .coluna, .carrinho, .empresa, .entrega-atual, .tabela, .onboarding) :is(.caixa, .card-pedido, .linha-produto, .extrato li, .oferta, .upload, .card-produto, .plano, .veiculo, .aviso, .cartoes-numeros > div, .saldo-grande),
+.vz-sistema .modal :is(.sec, .chips button),
+.vz-sistema :is(.coluna, .caixa, .card-pedido) .sec {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.vz-sistema .modal { background: var(--grao), linear-gradient(160deg, rgba(30, 50, 82, .46), rgba(11, 21, 38, .34)); }
+[data-tema='claro'] .vz-sistema .modal { background: var(--grao), linear-gradient(160deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .6)); }
+.vz-sistema .modal-fundo { background: rgba(6, 12, 22, .38); backdrop-filter: blur(6px); }
+@media (max-width: 760px) {
+  .vz { --vidro-blur: blur(24px) saturate(1.7); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .vz { --vidro-caixa: linear-gradient(160deg, rgba(22, 38, 62, .92), rgba(16, 29, 50, .92)); }
+}

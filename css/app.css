@@ -354,3 +354,5 @@ s { opacity: .7; }
 /* interruptor de tema no topo do sistema (fora do .vz) */
 .vz-tema.no-sistema { --linha-2: var(--borda); --sup-2: var(--painel-2); --curva: cubic-bezier(.2, .7, .2, 1); }
 html { transition: background-color .4s; }
+.cronometro i { width: 100%; transition: background .3s; transform-origin: left; animation: cronometro linear forwards; }
+@keyframes cronometro { from { transform: scaleX(1); } to { transform: scaleX(0); } }

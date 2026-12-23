@@ -107,17 +107,31 @@ export function Mapa({ centro, zoom = 14, marcadores = [], circulos = [], linhas
     return () => { clearTimeout(t); mapa.current = camada.current = null; m.stop(); if (m._animatingZoom) setTimeout(() => m.remove(), 320); else m.remove(); };
   }, [pronto]);
 
+  // formas (áreas, raios e rotas) só são refeitas quando mudam; os pinos são reaproveitados e apenas andam:
+  // recriar tudo a cada posição de GPS fazia o mapa piscar e fechava o rótulo aberto.
+  const formas = useRef(null), pinos = useRef(new Map());
+  const chaveFormas = JSON.stringify([circulos, linhas, poligonos]);
   useEffect(() => {
     const g = camada.current; if (!g) return;
-    g.clearLayers();
-    poligonos.forEach((p) => L.polygon(p.pontos, { color: p.cor || '#B8F34A', weight: 1.5, fillOpacity: 0.04 }).addTo(g));
-    circulos.forEach((c) => L.circle([c.lat, c.lng], { radius: c.raioKm * 1000, color: c.cor, weight: 1, fillOpacity: 0.08, dashArray: '4 4' }).addTo(g));
-    linhas.forEach((l) => L.polyline(l.pontos.map((p) => [p.lat, p.lng]), { color: l.cor, weight: l.solida ? 4 : 3, dashArray: l.solida ? null : '6 6' }).addTo(g));
-    marcadores.forEach((mk) => {
-      const x = L.marker([mk.lat, mk.lng], { icon: pino(mk.cor || '#B8F34A', mk.icone) }).addTo(g);
-      if (mk.rotulo) x.bindTooltip(mk.rotulo);
+    if (formas.current) g.removeLayer(formas.current);
+    const f = formas.current = L.layerGroup().addTo(g);
+    poligonos.forEach((p) => L.polygon(p.pontos, { color: p.cor || '#B8F34A', weight: 1.5, fillOpacity: 0.04 }).addTo(f));
+    circulos.forEach((c) => L.circle([c.lat, c.lng], { radius: c.raioKm * 1000, color: c.cor, weight: 1, fillOpacity: 0.08, dashArray: '4 4' }).addTo(f));
+    linhas.forEach((l) => L.polyline(l.pontos.map((p) => [p.lat, p.lng]), { color: l.cor, weight: l.solida ? 4 : 3, dashArray: l.solida ? null : '6 6' }).addTo(f));
+  }, [pronto, chaveFormas]);
+  useEffect(() => {
+    const g = camada.current; if (!g) return;
+    const vistos = new Set();
+    marcadores.forEach((mk, i) => {
+      const k = `${mk.icone || ''}|${mk.cor || ''}|${i}`; vistos.add(k);
+      let x = pinos.current.get(k);
+      if (!x || !g.hasLayer(x)) { x = L.marker([mk.lat, mk.lng], { icon: pino(mk.cor || '#B8F34A', mk.icone) }).addTo(g); pinos.current.set(k, x); }
+      else { const a = x.getLatLng(); if (a.lat !== mk.lat || a.lng !== mk.lng) x.setLatLng([mk.lat, mk.lng]); }
+      if (mk.rotulo) { if (x.getTooltip()) x.setTooltipContent(mk.rotulo); else x.bindTooltip(mk.rotulo); } else if (x.getTooltip()) x.unbindTooltip();
     });
-  }, [pronto, JSON.stringify(marcadores), JSON.stringify(circulos), JSON.stringify(linhas), JSON.stringify(poligonos)]);
+    for (const [k, x] of pinos.current) if (!vistos.has(k)) { g.removeLayer(x); pinos.current.delete(k); }
+  }, [pronto, JSON.stringify(marcadores)]);
+  useEffect(() => () => { pinos.current.clear(); formas.current = null; }, [pronto]);
 
   return html`<div class="mapa" ref=${ref} style=${`height:${altura}px`}>${!pronto && html`<div class="mapa-carregando">${falhou ? "Não deu para carregar o mapa agora. Confira a internet." : "Carregando mapa…"}</div>`}</div>`;
 }
@@ -154,4 +168,30 @@ export function LinhaTempo({ eventos }) {
     return d.entregador || d.motivo || d.recebedor || (d.previsao_min ? `previsão ${d.previsao_min} min` : '') || '';
   };
   return html`<ul class="linha-tempo">${eventos.map((e) => html`<li><time>${hora(e.criado_em)}</time><span>${NOMES[e.tipo] || e.tipo}${det(e) ? ' · ' + det(e) : ''}</span></li>`)}</ul>`;
+}
+
+// ---------- QR code do Pix (biblioteca pequena, baixada só quando um QR aparece) ----------
+let carregandoQr = null;
+const carregarQr = () => carregandoQr ||= new Promise((ok, erro) => {
+  if (window.qrcode) return ok(window.qrcode);
+  const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+  s.onload = () => ok(window.qrcode); s.onerror = () => { carregandoQr = null; erro(new Error('QR indisponível')); };
+  document.head.appendChild(s);
+});
+export function QrPix({ texto, teste = false }) {
+  const ref = useRef(null);
+  const [copiado, setCopiado] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    carregarQr().then((qrcode) => { if (!vivo || !ref.current) return; const q = qrcode(0, 'M'); q.addData(texto); q.make(); ref.current.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); })
+      .catch(() => { if (vivo && ref.current) ref.current.textContent = 'Use o Pix copia e cola abaixo.'; });
+    return () => { vivo = false; };
+  }, [texto]);
+  const copiar = async () => { try { await navigator.clipboard.writeText(texto); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { aviso('Selecione o código e copie', 'erro'); } };
+  return html`<div class=${'qr-pix' + (teste ? ' teste' : '')}>
+    <div class="qr-pix-img" ref=${ref} aria-label="QR code do Pix"></div>
+    ${teste && html`<span class="selo amarelo">QR DE TESTE · não pague</span>`}
+    <label class="qr-pix-codigo">Pix copia e cola<textarea readonly rows="3" onFocus=${(e) => e.target.select()}>${texto}</textarea></label>
+    <button type="button" class="sec pequeno" onClick=${copiar}>${copiado ? 'Copiado ✓' : 'Copiar código'}</button>
+  </div>`;
 }

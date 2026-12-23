@@ -1,7 +1,7 @@
 // Efeitos visuais da página de boas-vindas: fundo em grade cinética, luz que segue o cursor nos cartões
 // e número que rola dígito a dígito. Tudo leve (canvas 2D e CSS) e desligado com "reduzir movimento".
-import { html, useEffect, useRef } from './ui.js?v=202612230013';
-import { useTema } from './tema.js?v=202612230013';
+import { html, useEffect, useRef } from './ui.js?v=202612232030';
+import { useTema } from './tema.js?v=202612232030';
 
 export const reduzMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

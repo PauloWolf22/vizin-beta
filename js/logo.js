@@ -1,6 +1,6 @@
 // VIZIN · logotipo em SVG, redesenhado a partir do Manual de Marca v1.0 (símbolo V-pin + lettering).
 // O manual ainda prevê a vetorização final (pág. 12); quando ela chegar, troque só os paths daqui.
-import { html } from './ui.js?v=202612230013';
+import { html } from './ui.js?v=202612232030';
 
 export const COR = { navy: '#101D32', lime: '#B8F34A', branco: '#F4F7F2', grafite: '#26364A' };
 

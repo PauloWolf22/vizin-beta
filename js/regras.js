@@ -7,9 +7,9 @@ export const REGRAS_PADRAO = {
   remuneracao: { pct_taxa: 1, minimo: 6, falha_pct: 0.5 },
   modalidades_ativas: ['a_pe', 'bicicleta', 'bike_eletrica', 'moto', 'carro'],
   a_pe: { exige_pagamento_app: true },   // a pé só com pagamento pelo app aprovado (regra do piloto)
-  limite_km: { a_pe: 1.2, bicicleta: 4, bike_eletrica: 6, moto: 10, carro: 10 },
-  carga_max_kg: { a_pe: 3, bicicleta: 8, bike_eletrica: 12, moto: 25, carro: 120 },
-  raio_busca_km: { a_pe: 0.8, bicicleta: 2, bike_eletrica: 3, moto: 5, carro: 5 },
+  limite_km: { a_pe: 2, bicicleta: 4, bike_eletrica: 6, moto: 10, carro: 10 },
+  carga_max_kg: { a_pe: 8, bicicleta: 8, bike_eletrica: 12, moto: 25, carro: 120 },
+  raio_busca_km: { a_pe: 1.2, bicicleta: 2, bike_eletrica: 3, moto: 5, carro: 5 },
   oferta: { grupo: 3, segundos: 45, rodadas: 3, expansao: 0.5 },
   novato: { entregas: 10, valor_maximo: 150 },
   loja: { prazo_aceite_min: 5 },
@@ -29,7 +29,7 @@ export const STATUS_ENTREGA = {
 };
 export const METODOS = {
   pix_loja: 'Pix direto para a loja', dinheiro_entrega: 'Dinheiro na entrega', cartao_entrega: 'Cartão na maquininha (na entrega)',
-  online_teste: 'Pagamento pelo app · TESTE', online: 'Pagamento online',
+  online_teste: 'Pagar pelo app (Pix ou cartão)', online: 'Pagar pelo app (Pix ou cartão)',
 };
 export const RESTRICOES = {
   alcool: 'Bebida alcoólica (+18)', transporte_especial: 'Transporte especial (só entrega própria)', receita: 'Exige receita',
@@ -145,7 +145,7 @@ export const ehOnline = (metodo) => METODOS_ONLINE.includes(metodo) || metodo ==
 export function rotuloPagamento(pg) {
   if (!pg) return 'Sem pagamento';
   if (pg.status === 'aprovado') {
-    if (pg.origem === 'app') return pg.teste ? 'Pago pelo aplicativo (TESTE)' : 'Pago pelo aplicativo';
+    if (pg.origem === 'app') { const f = pg.forma === 'cartao_app' ? ' · cartão' : pg.forma === 'pix_app' ? ' · Pix' : ''; return (pg.teste ? 'Pago pelo aplicativo (TESTE)' : 'Pago pelo aplicativo') + f; }
     if (pg.forma === 'pix_loja') return 'PIX recebido pela loja';
     return 'Pagamento confirmado manualmente pela loja';
   }
@@ -229,4 +229,26 @@ export function kmRestante(pontos, p) {
   let soma = dMin;
   for (let i = iMin; i < pontos.length - 1; i++) soma += distanciaKm(pontos[i], pontos[i + 1]);
   return r2(soma);
+}
+
+// ---------- pagamento pelo app: custo estimado do provedor (referência dez/2026, a confirmar na contratação) ----------
+// Pix ~0,99% (Mercado Pago / Pagar.me); cartão de crédito à vista ~3,99% + R$ 0,39. Ver docs/04-PAGAMENTOS.md.
+export const TAXAS_PROVEDOR = { pix_app: { pct: 0.0099, fixo: 0 }, cartao_app: { pct: 0.0399, fixo: 0.39 } };
+export const custoProvedor = (forma, valor) => { const t = TAXAS_PROVEDOR[forma]; return t ? Math.round((valor * t.pct + t.fixo) * 100) / 100 : 0; };
+export const NOME_FORMA_APP = { pix_app: 'Pix pelo app', cartao_app: 'Cartão pelo app' };
+
+// ---------- Pix copia e cola (BR Code estático do Banco Central, sem custo e sem provedor) ----------
+// Gera o texto que o banco do cliente lê no QR: chave da loja, valor e identificador do pedido. Confirmação continua manual ("JÁ PAGO").
+const campo = (id, v) => id + String(v.length).padStart(2, '0') + v;
+function crc16(s) {
+  let c = 0xffff;
+  for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let k = 0; k < 8; k++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff; }
+  return c.toString(16).toUpperCase().padStart(4, '0');
+}
+const semAcento = (t, max) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').toUpperCase().slice(0, max) || 'VIZIN';
+export function pixCopiaECola({ chave, nome, cidade, valor, txid }) {
+  const conta = campo('00', 'br.gov.bcb.pix') + campo('01', chave);
+  const corpo = campo('00', '01') + campo('26', conta) + campo('52', '0000') + campo('53', '986') + campo('54', valor.toFixed(2)) + campo('58', 'BR')
+    + campo('59', semAcento(nome, 25)) + campo('60', semAcento(cidade, 15)) + campo('62', campo('05', (txid || '***').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***')) + '6304';
+  return corpo + crc16(corpo);
 }

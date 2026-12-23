@@ -1,15 +1,15 @@
-import { html, render, useState, useEffect, useRef, tentar, aviso, Avisos } from './ui.js?v=202612230013';
-import { api } from './api/index.js?v=202612230013';
-import { Logo } from './logo.js?v=202612230013';
-import { BotaoTema } from './tema.js?v=202612230013';
-import { useLuz, reduzMovimento, ativarBrilhoBotoes, FundoGrade } from './efeitos.js?v=202612230013';
-import { focoLiquido } from './foco.js?v=202612230013';
-import { BETA } from './config.js?v=202612230013';
-import { Inicio } from './telas/inicio.js?v=202612230013';
-import { TelaCliente } from './telas/cliente.js?v=202612230013';
-import { TelaParceiro } from './telas/parceiro.js?v=202612230013';
-import { TelaEntregador } from './telas/entregador.js?v=202612230013';
-import { TelaOperador } from './telas/operador.js?v=202612230013';
+import { html, render, useState, useEffect, useRef, tentar, aviso, Avisos } from './ui.js?v=202612232030';
+import { api } from './api/index.js?v=202612232030';
+import { Logo } from './logo.js?v=202612232030';
+import { BotaoTema } from './tema.js?v=202612232030';
+import { useLuz, reduzMovimento, ativarBrilhoBotoes, FundoGrade } from './efeitos.js?v=202612232030';
+import { focoLiquido } from './foco.js?v=202612232030';
+import { BETA } from './config.js?v=202612232030';
+import { Inicio } from './telas/inicio.js?v=202612232030';
+import { TelaCliente } from './telas/cliente.js?v=202612232030';
+import { TelaParceiro } from './telas/parceiro.js?v=202612232030';
+import { TelaEntregador } from './telas/entregador.js?v=202612232030';
+import { TelaOperador } from './telas/operador.js?v=202612232030';
 
 await api.iniciar();
 // Em produção quem roda isto é o pg_cron (processar_ofertas a cada minuto)
@@ -74,6 +74,7 @@ function Sistema({ usuario }) {
   const visiveis = PAPEIS.filter(([p]) => p !== 'operador' || usuario.papeis.includes('operador'));
   const zona = api.zonaDoPonto(usuario.local);
   const sair = async () => { await api.sair(); location.hash = ''; };
+  let voltar = null; try { voltar = JSON.parse(sessionStorage.getItem('vizin-demo-voltar')); } catch {}
   // contador de mensagens não lidas + aviso quando chega uma nova
   const [naoLidas, setNaoLidas] = useState(() => api.naoLidas?.() || 0);
   const ultimas = useRef(naoLidas);
@@ -87,7 +88,7 @@ function Sistema({ usuario }) {
         <${Logo} altura=${24} />
         <small>${zona ? `${zona.nome} · ${zona.cidade}/${zona.uf}` : 'Fora da área atendida'}</small>
       </a>
-      <nav class="papeis">${visiveis.map(([p, t, i]) => html`<button class=${papel === p ? 'on' : ''} onClick=${() => setPapel(p)}><span>${i}</span>${t}</button>`)}</nav>
+      <nav class="papeis">${visiveis.map(([p, t, i]) => html`<button class=${papel === p ? 'on' : ''} onClick=${() => setPapel(p)}><span>${p === 'entregador' && usuario.modalidade === 'a_pe' ? '🚶' : i}</span>${t}</button>`)}</nav>
       <div class="conta">
         ${naoLidas > 0 && html`<span class="selo-contador topo-chat" title="Mensagens não lidas">💬 ${naoLidas}</span>`}
         ${api.modo === 'demo'
@@ -98,6 +99,8 @@ function Sistema({ usuario }) {
         <button class="link" onClick=${sair}>Sair</button>
       </div>
     </header>
+    ${api.modo === 'demo' && voltar && voltar.id !== usuario.id && html`<div class="guia-demo voltar-demo"><span>🧪 Testando como <b>${usuario.nome.replace(/ \(.*\)/, '')}</b>. Quando terminar aqui:</span>
+      <button class="pri pequeno" onClick=${() => { sessionStorage.removeItem('vizin-demo-voltar'); api.entrar(voltar.id); }}>Voltar para ${voltar.nome} (cliente)</button></div>`}
     <main class="conteudo" key=${usuario.id + papel}>
       ${papel === 'cliente' && html`<${TelaCliente} api=${api} usuario=${usuario} />`}
       ${papel === 'parceiro' && html`<${TelaParceiro} api=${api} usuario=${usuario} />`}

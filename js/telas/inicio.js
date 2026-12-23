@@ -2,13 +2,13 @@
 // Base: estrutura do template Softfocus (React Bits Pro). Refinamento: entrada em camadas do motoboy (rua → palavra
 // da marca → piloto), fundo em grade cinética, botões com brilho na borda, cartões com luz que segue o cursor,
 // manifesto que acende com a rolagem, vitrine em carrossel 3D, checkout animado e planos com preço que rola.
-import { html, useState, useEffect, useRef, brl, aviso } from '../ui.js?v=202612230013';
-import { Logo, Simbolo } from '../logo.js?v=202612230013';
-import { BotaoTema } from '../tema.js?v=202612230013';
-import { focoLiquido } from '../foco.js?v=202612230013';
-import { BETA } from '../config.js?v=202612230013';
-import { FundoGrade, useLuz, NumeroRolante, reduzMovimento } from '../efeitos.js?v=202612230013';
-import { REGRAS_PADRAO as R, taxaEntrega, valorEntregador, modalidadesPermitidas, NOME_MODALIDADE } from '../regras.js?v=202612230013';
+import { html, useState, useEffect, useRef, brl, aviso } from '../ui.js?v=202612232030';
+import { Logo, Simbolo } from '../logo.js?v=202612232030';
+import { BotaoTema } from '../tema.js?v=202612232030';
+import { focoLiquido } from '../foco.js?v=202612232030';
+import { BETA } from '../config.js?v=202612232030';
+import { FundoGrade, useLuz, NumeroRolante, reduzMovimento } from '../efeitos.js?v=202612232030';
+import { REGRAS_PADRAO as R, taxaEntrega, valorEntregador, modalidadesPermitidas, NOME_MODALIDADE } from '../regras.js?v=202612232030';
 
 const ir = (id) => (e) => { e?.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 const entrar = (modo) => (e) => { e?.preventDefault(); location.hash = '#/entrar' + (modo ? '?' + modo : ''); };
@@ -44,6 +44,7 @@ const Lado = ({ d }) => html`<svg width="18" height="18" viewBox="0 0 24 24" fil
 
 // ícones lineares (manual: traço consistente, cantos controlados)
 const ICONES = {
+  a_pe: 'M13 4.5a1.5 1.5 0 1 0 0-.01M10 21l2-6 2.5 2.5V21M9.5 11.5L11 8l3 1.5 2 3M11 8l-1.5 6.5L7 21M14 9.5l-1 4',
   bicicleta: 'M5.5 17.5a3.5 3.5 0 1 0 0-.01M18.5 17.5a3.5 3.5 0 1 0 0-.01M5.5 17.5L9 9h6l3.5 8.5M9 9l3 8.5h-3M14 6h3',
   bike_eletrica: 'M5.5 17.5a3.5 3.5 0 1 0 0-.01M18.5 17.5a3.5 3.5 0 1 0 0-.01M5.5 17.5L9 9h6l3.5 8.5M9 9l3 8.5M13 2l-2 4h3l-2 4',
   moto: 'M5 17.5a3 3 0 1 0 0-.01M19 17.5a3 3 0 1 0 0-.01M5 17.5h5l3-5h4l2 5M8 12.5h5M15 7.5h3l1 5',
@@ -161,7 +162,7 @@ function Hero() {
     </svg>
     <div class="vz-hero-quadro">
       <div class="vz-hero-palco">
-        <div class="vz-hero-rua"><img src="img/entregador-bag.jpg" fetchpriority="high" alt="Entregador VIZIN de costas, de moto, com a bag da marca numa rua arborizada do bairro" fetchpriority="high" /></div>
+        <div class="vz-hero-rua"><img src="img/entregador-bag.jpg" fetchpriority="high" alt="Entregador VIZIN de costas, de moto, com a bag da marca numa rua arborizada do bairro" /></div>
         <svg class="vz-hero-rota" viewBox="0 0 2200 1115" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs><linearGradient id="vz-rota-g" x1="905" y1="958" x2="670" y2="846" gradientUnits="userSpaceOnUse">
             <stop offset="0" stop-color="#B8F34A" stop-opacity="0" /><stop offset=".25" stop-color="#B8F34A" stop-opacity=".95" /><stop offset="1" stop-color="#B8F34A" stop-opacity=".9" /></linearGradient></defs>
@@ -178,7 +179,7 @@ function Hero() {
       <div class="vz-hero-texto">
         <span class="vz-hero-selo"><i />Piloto aberto em Taguatinga Norte</span>
         <h1><span>Seu bairro</span><span class="suave">em movimento.</span></h1>
-        <p>A VIZIN junta as lojas do bairro e os vizinhos que entregam de bike, moto ou carro. Você pede perto, recebe rápido e acompanha tudo pelo app.</p>
+        <p>A VIZIN junta as lojas do bairro e os vizinhos que entregam a pé, de bike, moto ou carro. Quem está perto leva: você pede perto, recebe rápido e acompanha tudo pelo app.</p>
         <div class="vz-hero-cta">
           <a class="vz-btn vz-btn-seta" href="#/entrar?parceiro" onClick=${entrar('parceiro')}><${Chevrons} /><span>Quero ser parceiro</span></a>
           <a class="vz-link" href="#entregadores" onClick=${ir('entregadores')}>Quero entregar <${Seta} /></a>
@@ -222,7 +223,7 @@ function Sobre() {
   const cartoes = [
     ['vitrine', 'Descobrir', 'O que existe por perto', 'Distribuidora, padaria, ótica, conveniência: as lojas do bairro numa vitrine só.'],
     ['pix', 'Pedir', 'Pague como já paga', 'Pix direto para a loja ou dinheiro na entrega. Sem cadastro de cartão.'],
-    ['rota', 'Entregar', 'Quem está perto leva', 'A oferta vai para os entregadores mais próximos, de bike, moto ou carro.'],
+    ['rota', 'Entregar', 'Quem está perto leva', 'A oferta vai para os vizinhos mais próximos: a pé, de bike, moto ou carro.'],
     ['pino', 'Acompanhar', 'Do aceite à porta', 'Status em tempo real e código de entrega para confirmar quem recebeu.'],
   ];
   return html`<section class="vz-sec vz-sobre" id="sobre">
@@ -246,7 +247,7 @@ const VITRINE = [
   ['loja-acougue', 'Açougue', 'Picanha, linguiça e cortes do dia', 'Na bag térmica'],
   ['comercio', 'Padaria e café', 'Pão quente sem sair de casa', 'Pedido em poucos toques'],
   ['loja-roupas', 'Loja de roupas', 'Da vitrine do bairro para a sua porta', 'Moda local'],
-  ['entregador-bag', 'Entrega do bairro', 'Bike, bike elétrica, moto ou carro', 'Quem está perto leva'],
+  ['entregador-bag', 'Entrega do bairro', 'A pé, de bike, moto ou carro', 'Quem está perto leva'],
   ['loja-drogaria', 'Drogaria', 'Higiene, cuidados e farmácia do dia a dia', 'Perto de casa'],
   ['loja-varejao', 'Varejão', 'Fruta, verdura e legume fresquinhos', 'Direto da banca'],
   ['onibus', 'VIZIN na rua', 'Uma marca que o bairro reconhece', 'Presença local'],
@@ -375,7 +376,7 @@ function Como() {
 
 /* ---------- entregadores: modalidades, recebimento e simulador ---------- */
 function Entregadores() {
-  const [km, setKm] = useState(2.5);
+  const [km, setKm] = useState(1.5);   // começa numa corrida curta: o "a pé" (diferencial) aparece ativo
   const taxa = taxaEntrega(km * R.taxa_entrega.fator_rota);
   const pode = modalidadesPermitidas(km * R.taxa_entrega.fator_rota, 5, []);
   const trilho = useRef();
@@ -391,15 +392,15 @@ function Entregadores() {
     <div class="vz-cab-sec" data-rv>
       <span class="vz-rotulo">Para entregadores</span>
       <h2>Entregue no seu bairro.<br/><span class="suave">Receba por corrida.</span></h2>
-      <p>Sem chefe, sem meta e sem mensalidade. Fique online quando quiser e receba ofertas perto de você, conforme o seu veículo.</p>
+      <p>Sem chefe, sem meta e sem mensalidade. Fique online quando quiser e receba ofertas perto de você, conforme o seu veículo. <b class="vz-destaque-ape">Não tem veículo? Entregue a pé</b>: pedidos leves, a poucas quadras de casa.</p>
     </div>
     <div class="vz-trilho" ref=${trilho}
       onPointerDown=${(e) => { arr.current = { x: e.clientX, s: trilho.current.scrollLeft }; }}
       onPointerMove=${(e) => { if (arr.current) trilho.current.scrollLeft = arr.current.s - (e.clientX - arr.current.x); }}
       onPointerUp=${() => (arr.current = null)} onPointerLeave=${() => (arr.current = null)}>
-      ${R.modalidades_ativas.map((m, i) => html`<div class=${'vz-modal vz-luz' + (pode.includes(m) ? ' apto' : '')}>
+      ${R.modalidades_ativas.map((m, i) => html`<div class=${'vz-modal vz-luz' + (pode.includes(m) ? ' apto' : '') + (m === 'a_pe' ? ' vz-modal-ape' : '')}>
         <div class="vz-modal-topo"><span class="vz-modal-icone"><${Icone} n=${m} /></span><span class="vz-indice">0${i + 1}</span></div>
-        <strong>${NOME_MODALIDADE[m]}</strong>
+        <strong>${NOME_MODALIDADE[m]}</strong>${m === 'a_pe' && html`<span class="vz-selo-ape" title="Só em pedidos pagos pelo app">Diferencial VIZIN</span>`}
         <dl><div><dt>Distância</dt><dd>até ${R.limite_km[m]} km</dd></div><div><dt>Carga</dt><dd>até ${R.carga_max_kg[m]} kg</dd></div></dl>
         <span class="vz-modal-estado">${pode.includes(m) ? 'Pode levar esta corrida' : 'Fora do limite desta corrida'}</span>
       </div>`)}
@@ -499,7 +500,7 @@ const PERGUNTAS = [
   ['Quanto custa para a minha loja?', 'No piloto, a loja fundadora paga R$ 149 por mês nos 6 primeiros meses, sem comissão por pedido e sem taxa de implantação. Depois, o valor de referência é R$ 249 por mês.'],
   ['Como o cliente paga?', 'Por Pix direto para a chave da loja ou em dinheiro na entrega, se a loja aceitar. A VIZIN não fica com o dinheiro do pedido: só registra cada pagamento.'],
   ['Quanto o entregador recebe e quando?', `A taxa de entrega inteira, com mínimo de ${brl(R.remuneracao.minimo)}. A loja paga por Pix depois da entrega e o entregador confirma no app que recebeu.`],
-  ['Quem pode entregar?', 'Maiores de 18 anos com bicicleta, bicicleta elétrica, moto ou carro, aprovados pela equipe VIZIN depois do envio dos documentos. Cada veículo tem limite de distância e de peso.'],
+  ['Quem pode entregar?', 'Maiores de 18 anos, a pé ou com bicicleta, bicicleta elétrica, moto ou carro, aprovados pela equipe VIZIN depois do envio dos documentos. Cada veículo tem limite de distância e de peso.'],
   ['E se ninguém aceitar a corrida?', 'A oferta vai para um grupo pequeno de entregadores próximos. Se ninguém aceitar, o raio aumenta em novas rodadas e, por fim, a operação VIZIN assume e atribui o pedido.'],
   ['A loja pode usar o próprio entregador?', 'Pode. A loja escolhe usar entregador próprio sempre, só quando precisar ou nunca. Itens como gás vão sempre pela equipe da loja.'],
 ];

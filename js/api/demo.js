@@ -3,8 +3,8 @@
 // BroadcastChannel avisa as outras abas (tempo real). Mesma interface de api/supabase.js.
 // As regras de estado espelham supabase/migrations/002_regras.sql.
 
-import * as R from '../regras.js?v=202612230013';
-import { PAGAMENTO_TESTE } from '../config.js?v=202612230013';
+import * as R from '../regras.js?v=202612232030';
+import { PAGAMENTO_TESTE } from '../config.js?v=202612232030';
 
 const DB = 'vizin-demo';
 const CANAL = new BroadcastChannel('vizin-demo');
@@ -100,6 +100,18 @@ function migrar(s) {
     s.entregadores.push({ id: 'u-marta', zona_id: 'z-tag-norte', modalidade: 'a_pe', placa: null, status: 'aprovado', motivo_status: null, online: false, local: null,
       entregas_concluidas: 22, idade_verificada: true, termos_versao: 'v1', termos_aceitos_em: agora(), dados: { cpf: '***.***.***-00', nascimento: '1990-03-10', bairro: 'Taguatinga Norte', cidade: 'Brasília' },
       documentos: [{ id: uid(), tipo: 'documento_foto', path: null, status: 'aprovado' }, { id: uid(), tipo: 'selfie', path: null, status: 'aprovado' }, { id: uid(), tipo: 'comprovante_residencia', path: null, status: 'aprovado' }], criado_em: agora() });
+  }
+  // a pé de verdade (23/12/2026): o limite de 3 kg barrava quase todo produto e ninguém a pé ficava disponível.
+  // Agora 8 kg / 2 km de rota e, na demonstração, vizinhos já online perto das lojas (Marta a pé e Lucas de bike).
+  if (!feito('a_pe-v3')) {
+    for (const z of s.zonas) {
+      const r = z.regras;
+      if (r.carga_max_kg?.a_pe === 3) r.carga_max_kg.a_pe = 8;
+      if ([1.2, 1.5].includes(r.limite_km?.a_pe)) r.limite_km.a_pe = 2;
+      if (r.raio_busca_km?.a_pe === 0.8) r.raio_busca_km.a_pe = 1.2;
+    }
+    const perto = { 'u-marta': { lat: -15.8128, lng: -48.0590 }, 'u-lucas': { lat: -15.8135, lng: -48.0575 } };
+    for (const e of s.entregadores) if (perto[e.id] && e.status === 'aprovado' && !e.online) { e.online = true; e.local = perto[e.id]; }
   }
   // catálogo da distribuidora com categorias próprias (energéticos, chocolates, vinhos) e um produto com variações
   if (!feito('catalogo-distribuidora') && s.lojas.some((l) => l.id === 'l-dist')) {
@@ -435,6 +447,11 @@ function verPedido(p, papel) {
     pagamento: S.pagamentos.find((x) => x.pedido_id === p.id), repasse: S.repasses.find((x) => x.pedido_id === p.id),
     eventos: S.eventos.filter((e) => e.pedido_id === p.id), ocorrencias: S.ocorrencias.filter((o) => o.pedido_id === p.id), cliente_nome: nome(p.cliente_id) };
   base.pagamento_rotulo = R.rotuloPagamento(base.pagamento);
+  // Pix direto para a loja: QR/copia e cola com a chave da loja e o valor (grátis, sem provedor; a loja confirma com JÁ PAGO)
+  if (papel === 'cliente' && p.metodo_pagamento === 'pix_loja' && base.pagamento?.status === 'aguardando') {
+    const l = lojaPorId(p.loja_id); const z = zona(l.zona_id);
+    if (l.chave_pix) base.pix_copia = R.pixCopiaECola({ chave: l.chave_pix, nome: l.nome, cidade: z?.cidade || 'Brasilia', valor: p.total_cliente, txid: 'VIZIN' + p.codigo });
+  }
   base.nao_lidas = S.mensagens.filter((m) => m.pedido_id === p.id && m.autor_id !== usuarioId && !m.lida_por.includes(usuarioId)).length;
   base.chat_aberto = !!en && ['atribuida', 'coletada'].includes(en.status) && !!en.entregador_id;
   base.tem_chat = S.mensagens.some((m) => m.pedido_id === p.id) || base.chat_aberto;
@@ -469,7 +486,7 @@ export const api = {
   },
 
   // ----- sessão
-  sessao: () => { const x = eu(); if (!x) return null; return { ...x, papeis: api.papeis() }; },
+  sessao: () => { const x = eu(); if (!x) return null; return { ...x, papeis: api.papeis(), modalidade: S.entregadores.find((e) => e.id === x.id)?.modalidade || null }; },
   papeis() {
     const x = eu(); if (!x) return [];
     const p = ['cliente'];
@@ -553,7 +570,8 @@ export const api = {
     return cot;
   },
   // rota: { km, fonte, pontos } calculada antes (R.rotaReal). chave: id único do checkout, evita pedido duplicado em clique duplo.
-  async criarPedido({ lojaId, itens, metodo, observacao = '', cupom = '', rota = null, chave = null }) {
+  // formaApp: 'pix' | 'cartao' quando o pagamento é pelo app (o provedor cobra e divide: loja, entregador e VIZIN)
+  async criarPedido({ lojaId, itens, metodo, observacao = '', cupom = '', rota = null, chave = null, formaApp = 'pix' }) {
     return transacao(() => {
       const x = exigir();
       if (chave) { const ja = S.pedidos.find((p) => p.chave === chave && p.cliente_id === x.id); if (ja) return ja; }   // pedido duplicado: devolve o mesmo
@@ -591,7 +609,9 @@ export const api = {
         criado_em: agora(), aceito_em: null, pronto_em: null, coletado_em: null, concluido_em: null, cancelado_em: null,
       };
       S.pedidos.push(ped);
-      const pg = { id: uid(), pedido_id: ped.id, metodo, forma: metodo, origem: online ? 'app' : 'loja', teste: metodo === 'online_teste', recebedor: online ? 'vizin' : 'loja',
+      const formaPg = online ? (formaApp === 'cartao' ? 'cartao_app' : 'pix_app') : metodo;
+      const pg = { id: uid(), pedido_id: ped.id, metodo, forma: formaPg, origem: online ? 'app' : 'loja', teste: metodo === 'online_teste', recebedor: online ? 'split' : 'loja',
+        taxa_provedor: online ? R.custoProvedor(formaPg, ped.total_cliente) : 0,
         valor: ped.total_cliente, status: 'aguardando', confirmado_em: null, historico: [], criado_em: agora() };
       historicoPg(pg, 'criado'); S.pagamentos.push(pg);
       if (cupomObj) { cupomObj.usos++; S.usos_cupom.push({ id: uid(), cupom_id: cupomObj.id, pedido_id: ped.id, cliente_id: x.id, desconto: c.desconto_total, em: agora(), liberado: false }); }
@@ -600,6 +620,7 @@ export const api = {
     });
   },
   // SIMULADOR DE PAGAMENTO (TESTE): o cliente escolhe o resultado; o "provedor" responde por webhook assinado.
+  pagamentoDoPedido(id) { const p = pedidoPorId(id), pg = p && p.cliente_id === usuarioId && pagamentoDo(id); return pg ? { forma: pg.forma, status: pg.status } : null; },
   async simularPagamento(pedidoId, resultado) {
     if (!PAGAMENTO_TESTE) falha('Simulador de pagamento desligado');
     return transacao(() => {
@@ -952,6 +973,25 @@ export const api = {
       const en = S.entregas.find((x) => x.id === entregaId && x.entregador_id === usuarioId) || falha('Entrega não encontrada');
       const r = S.rastros[en.id]; if (r) { r.compartilhando = false; r.pausado_em = agora(); }
     });
+  },
+  // DEMONSTRAÇÃO: diz quem precisa agir agora no pedido e em qual conta entrar, para testar o fluxo inteiro sozinho
+  demoProximoPasso(pedidoId) {
+    const p = pedidoPorId(pedidoId); if (!p) return null;
+    const l = lojaPorId(p.loja_id), en = entregaDoPedido(p.id);
+    const gestor = S.membros.find((m) => m.organizacao_id === l.organizacao_id && m.usuario_id !== p.cliente_id && ['dono', 'gerente', 'atendente'].includes(m.papel))
+      || S.membros.find((m) => m.organizacao_id === l.organizacao_id);
+    const loja = (texto) => gestor && { texto, usuario_id: gestor.usuario_id, papel: 'parceiro', nome: nome(gestor.usuario_id) };
+    if (p.status === 'aguardando_pagamento') return { texto: 'Falta pagar: use "Pagar agora" acima.' };
+    if (p.status === 'aguardando_loja') return loja('A loja precisa aceitar o pedido.');
+    if (en && en.status === 'ofertando') {
+      const o = S.ofertas.find((x) => x.entrega_id === en.id && x.status === 'pendente');
+      return o ? { texto: `Oferta enviada para ${nome(o.entregador_id)}${S.entregadores.find((e) => e.id === o.entregador_id)?.modalidade === 'a_pe' ? ' (a pé)' : ''}: falta aceitar.`, usuario_id: o.entregador_id, papel: 'entregador', nome: nome(o.entregador_id) }
+        : { texto: 'Procurando entregador perto da loja…' };
+    }
+    if (en && en.status === 'intervencao') return { texto: 'Ninguém aceitou a tempo: o operador pode reofertar ou atribuir.', usuario_id: 'u-op', papel: 'operador', nome: 'Operador VIZIN' };
+    if (en && ['atribuida', 'coletada'].includes(en.status)) return { texto: en.status === 'atribuida' ? `${nome(en.entregador_id)} vai buscar o pedido na loja.` : `${nome(en.entregador_id)} está a caminho com o pedido.`, usuario_id: en.entregador_id, papel: 'entregador', nome: nome(en.entregador_id) };
+    if (['em_preparo', 'pronto'].includes(p.status)) return loja(p.status === 'em_preparo' ? 'A loja está preparando: marque "Pronto" para chamar o entregador.' : 'Pedido pronto na loja.');
+    return null;
   },
   // o cliente vê o entregador só enquanto a entrega está ativa; depois disso não há posição
   async rastreio(pedidoId) {

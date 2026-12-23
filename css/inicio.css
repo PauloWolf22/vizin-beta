@@ -901,3 +901,7 @@
 /* Órbita dos botões em 240 passos (1,5° cada, ~27 atualizações por segundo): ao olho continua contínua,
    e o navegador deixa de redesenhar o aro em todo quadro (medido: de 60 para ~140 q/s com a página parada). */
 :is(.vz-btn, .vz-sistema .pri, .vz-sistema .sec) { animation-timing-function: steps(240); }
+/* a pé: o diferencial do VIZIN em destaque na seção de entregadores */
+.vz-destaque-ape { color: var(--acento-txt, var(--acento)); font-weight: 600; }
+.vz-modal.vz-modal-ape { border-color: color-mix(in srgb, var(--acento) 45%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--acento) 25%, transparent), var(--sombra, none); }
+.vz-selo-ape { display: inline-block; margin-top: .35rem; padding: .25em .7em; border-radius: 999px; font-size: .72rem; font-weight: 600; background: color-mix(in srgb, var(--acento) 18%, transparent); color: var(--acento-txt, var(--acento)); }

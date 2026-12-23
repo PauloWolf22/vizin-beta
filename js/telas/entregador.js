@@ -1,6 +1,6 @@
-import { html, useState, useEffect, useRef, brl, km, hora, tentar, aviso, Modal, Vazio, Mapa, useDados, useRelogio, comprimirImagem } from '../ui.js?v=202612230013';
-import { NOME_MODALIDADE, ICONE_MODALIDADE, STATUS_PEDIDO, OCORRENCIAS, FALHAS_ENTREGA, METODOS, linkMaps, linkWaze, distanciaKm } from '../regras.js?v=202612230013';
-import { Chat, BotaoChat } from './comum.js?v=202612230013';
+import { html, useState, useEffect, useRef, brl, km, hora, tentar, aviso, Modal, Vazio, Mapa, useDados, useRelogio, comprimirImagem } from '../ui.js?v=202612232030';
+import { NOME_MODALIDADE, ICONE_MODALIDADE, STATUS_PEDIDO, OCORRENCIAS, FALHAS_ENTREGA, METODOS, linkMaps, linkWaze, distanciaKm } from '../regras.js?v=202612232030';
+import { Chat, BotaoChat } from './comum.js?v=202612232030';
 
 export const STATUS_CADASTRO = {
   incompleto: ['cinza', 'Incompleto'], aguardando_verificacao: ['amarelo', 'Aguardando verificação'], em_analise: ['azul', 'Em análise'],
@@ -184,9 +184,11 @@ function Oferta({ api, o }) {
   useRelogio(1000);
   const total = (Date.parse(o.expira_em) - Date.parse(o.enviada_em)) / 1000;
   const resta = Math.max(0, Math.round((Date.parse(o.expira_em) - Date.now()) / 1000));
+  // barra contínua na GPU (calculada uma vez): antes a largura pulava a cada segundo
+  const [barra] = useState(() => `animation-duration:${total}s;animation-delay:-${Math.min(total, (Date.now() - Date.parse(o.enviada_em)) / 1000)}s`);
   return html`<div class="oferta viva">
     <header><strong>${o.loja}</strong><b class="ganho">${brl(o.valor)}</b></header>
-    <div class=${'cronometro' + (resta < 10 ? ' acabando' : '')}><i style=${`width:${(resta / total) * 100}%`}></i></div>
+    <div class=${'cronometro' + (resta < 10 ? ' acabando' : '')}><i style=${barra}></i></div>
     <span class="meta">${resta}s para responder · rodada ${o.rodada + 1}</span>
     <span class="meta">Você → loja ${km(o.distancia_km)} · loja → cliente ${km(o.km_rota)} · ${o.peso_kg} kg</span>
     <span class="meta">${STATUS_PEDIDO[o.status_pedido]}${o.tem_alcool ? ' · 🔞 conferir maioridade' : ''}${o.dinheiro ? ' · cliente paga em dinheiro' : ''}</span>
@@ -214,7 +216,7 @@ function EntregaAtual({ api, en }) {
       <div class="linha"><h3>Pedido #${p.codigo}</h3><div class="ganho-grande">${brl(en.valor_entregador)}<small>${en.atribuida_manual_por ? 'atribuída pelo operador' : 'você aceitou'} às ${hora(en.atribuida_em)}</small></div></div>
       <ol class="etapas">
         <li class=${coletada ? 'feito' : 'on'}><b>1. Retirar em ${en.loja.nome}</b><span class="meta">${en.loja.endereco} · ${en.loja.telefone}</span>
-          <span class="meta">${p.status === 'pronto' ? '✅ Pronto para retirada' : `Em preparo · previsão ${p.previsao_preparo_min} min desde ${hora(p.aceito_em)}`}</span></li>
+          <span class="meta">${en.status === 'coletada' || p.status === 'em_entrega' ? `✅ Retirado${p.coletado_em ? ' às ' + hora(p.coletado_em) : ''}` : p.status === 'pronto' ? '✅ Pronto para retirada' : `Em preparo · previsão ${p.previsao_preparo_min} min desde ${hora(p.aceito_em)}`}</span></li>
         <li class=${coletada ? 'on' : ''}><b>2. Entregar para ${p.cliente_nome}</b><span class="meta">${p.endereco.texto}</span>
           ${p.observacao && html`<span class="obs">${p.observacao}</span>`}
           <span class="meta">${METODOS[p.metodo_pagamento]}${p.metodo_pagamento === 'dinheiro_entrega' ? ` · receber ${brl(p.total_cliente)}` : ''}</span></li>

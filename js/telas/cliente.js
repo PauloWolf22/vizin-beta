@@ -1,6 +1,6 @@
-import { html, useState, useEffect, useMemo, brl, km, hora, tentar, aviso, Modal, Foto, Vazio, Mapa, useDados, EMOJI_CATEGORIA, LinhaTempo } from '../ui.js?v=202612230013';
-import { STATUS_PEDIDO, STATUS_ENTREGA, METODOS, OCORRENCIAS, NOME_MODALIDADE, ICONE_MODALIDADE, RESTRICOES, STATUS_PAGAMENTO, ehOnline, rotaReal, normalizarNome } from '../regras.js?v=202612230013';
-import { Chat, BotaoChat, Rastreio } from './comum.js?v=202612230013';
+import { html, useState, useEffect, useMemo, brl, km, hora, tentar, aviso, Modal, Foto, Vazio, Mapa, useDados, EMOJI_CATEGORIA, LinhaTempo, QrPix } from '../ui.js?v=202612232030';
+import { STATUS_PEDIDO, STATUS_ENTREGA, METODOS, OCORRENCIAS, NOME_MODALIDADE, ICONE_MODALIDADE, RESTRICOES, STATUS_PAGAMENTO, ehOnline, rotaReal, normalizarNome } from '../regras.js?v=202612232030';
+import { Chat, BotaoChat, Rastreio } from './comum.js?v=202612232030';
 
 export function TelaCliente({ api, usuario }) {
   const [aba, setAba] = useState('lojas');
@@ -161,6 +161,7 @@ function Checkout({ api, loja, usuario, itens, qtd, fechar, aoPedir, trocarEnder
   const metodos = api.metodosLoja(loja);
   const [etapa, setEtapa] = useState(0);
   const [metodo, setMetodo] = useState(metodos[0]);
+  const [formaApp, setFormaApp] = useState('pix');
   const [cupom, setCupom] = useState(''); const [cupomAplicado, setCupomAplicado] = useState('');
   const [obs, setObs] = useState('');
   const [rota, setRota] = useState(null);
@@ -177,7 +178,7 @@ function Checkout({ api, loja, usuario, itens, qtd, fechar, aoPedir, trocarEnder
   const pedir = async () => {
     setEnviando(true);
     const p = await tentar(() => api.criarPedido({ lojaId: loja.id, itens: linhas.map((i) => ({ produto_id: i.produto_id, variacao_id: i.variacao_id, quantidade: i.quantidade })),
-      metodo, observacao: obs, cupom: cupomAplicado, rota, chave }), ehOnline(metodo) ? null : 'Pedido enviado para a loja');
+      metodo, observacao: obs, cupom: cupomAplicado, rota, chave, formaApp }), ehOnline(metodo) ? null : 'Pedido enviado para a loja');
     setEnviando(false);
     if (!p) return;
     if (ehOnline(metodo)) setPedidoPagar(p); else aoPedir();
@@ -195,7 +196,7 @@ function Checkout({ api, loja, usuario, itens, qtd, fechar, aoPedir, trocarEnder
           : cot.vai_propria ? `🏪 Entrega feita pela equipe da loja (${km(cot.km_rota)})`
           : html`<b>Quem pode levar</b><div class="modalidades">${[...new Set(['a_pe', ...cot.modalidades_base])].map((m) => { const ok = cot.modalidades.includes(m); return html`<span class=${'modalidade' + (ok ? '' : ' off')} title=${ok ? '' : motivoAPe(cot)}>${ICONE_MODALIDADE[m]} ${NOME_MODALIDADE[m]}</span>`; })}</div>
             <span class="meta">${km(cot.km_rota)} ${rota?.fonte === 'rota' ? 'pela rota real' : '(estimado)'} · ${cot.peso_total_kg} kg</span>
-            <p class="dica">🚶 ${cot.modalidades.includes('a_pe') ? 'Entrega a pé liberada: um vizinho pode levar andando, assim que o pagamento pelo app for aprovado.' : `Entrega a pé indisponível: ${motivoAPe(cot).toLowerCase()}.${cot.modalidades_base.includes('a_pe') && !ehOnline(metodo) ? ' Escolha pagar pelo app para liberar.' : ''}`}</p>`}
+            <p class=${cot.modalidades.includes('a_pe') ? 'dica ape-destaque' : 'dica'}>🚶 ${cot.modalidades.includes('a_pe') ? 'Entrega a pé liberada: um vizinho pode levar andando, assim que o pagamento pelo app for aprovado.' : `Entrega a pé indisponível: ${motivoAPe(cot).toLowerCase()}.${cot.modalidades_base.includes('a_pe') && !ehOnline(metodo) ? ' Escolha pagar pelo app para liberar.' : ''}`}</p>`}
         ${cot.restricoes.includes('alcool') && html`<div class="dica">🔞 Tem bebida alcoólica: o entregador confere a maioridade de quem recebe.</div>`}</div>`}
       ${cot?.fora_do_raio && html`<div class="quem-entrega erro">Seu endereço está fora do raio de entrega desta loja.</div>`}</div>`}
     ${etapa === 2 && html`<div class="caixa">
@@ -208,8 +209,11 @@ function Checkout({ api, loja, usuario, itens, qtd, fechar, aoPedir, trocarEnder
     ${etapa === 3 && html`<div class="caixa">
       <div class="metodos">${metodos.map((m) => html`<label class=${metodo === m ? 'on' : ''}><input type="radio" name="metodo" checked=${metodo === m} onChange=${() => setMetodo(m)} />
         ${METODOS[m]}${m === 'online_teste' && html` <span class="selo amarelo">TESTE</span>`}</label>`)}</div>
-      ${metodo === 'online_teste' && html`<p class="faixa-info">Ambiente beta: o pagamento pelo app é um SIMULADOR. Nenhum dinheiro é cobrado. Na próxima tela você escolhe se o pagamento é aprovado, recusado ou fica pendente.</p>`}
-      ${metodo === 'pix_loja' && html`<p class="dica">Você paga por Pix direto para a loja (chave ${loja.chave_pix}). A loja confirma com "JÁ PAGO".</p>`}
+      ${metodo === 'online_teste' && html`<div class="formas-app">
+          <label class=${formaApp === 'pix' ? 'on' : ''}><input type="radio" name="forma" checked=${formaApp === 'pix'} onChange=${() => setFormaApp('pix')} /><b>Pix</b><small>QR code ou copia e cola · aprovação na hora</small></label>
+          <label class=${formaApp === 'cartao' ? 'on' : ''}><input type="radio" name="forma" checked=${formaApp === 'cartao'} onChange=${() => setFormaApp('cartao')} /><b>Cartão de crédito</b><small>pago no app, sem maquininha</small></label></div>
+        <p class="faixa-info">Ambiente beta: o pagamento pelo app é um SIMULADOR. Nenhum dinheiro é cobrado. Pagando pelo app, a entrega a pé fica liberada.</p>`}
+      ${metodo === 'pix_loja' && html`<p class="dica">Depois de pedir aparece o QR code do Pix com o valor certo, na chave da loja (${loja.chave_pix}). Sem taxa para ninguém; a loja confirma com "JÁ PAGO".</p>`}
       ${metodo === 'dinheiro_entrega' && html`<p class="dica">Avise na observação se precisa de troco.</p>`}
       ${metodo === 'cartao_entrega' && html`<p class="dica">Pagamento na maquininha física da loja, na entrega. Não é pagamento pelo app.</p>`}
       ${cot && html`<${Resumo} cot=${cot} />`}</div>`}
@@ -239,16 +243,21 @@ function SimuladorPagamento({ api, pedido, fechar }) {
     const x = await tentar(() => api.simularPagamento(pedido.id, r));
     setOcupado(false); if (x) setRes(x.status);
   };
+  const forma = (api.pagamentoDoPedido?.(pedido.id) || pedido.pagamento)?.forma || 'pix_app';
+  const cartao = forma === 'cartao_app';
   return html`<${Modal} titulo=${'Pagamento do pedido #' + pedido.codigo} aoFechar=${fechar}>
     <div class="pagamento-teste"><span class="selo amarelo">AMBIENTE DE TESTE</span>
-      <p>Valor: <b>${brl(pedido.total_cliente)}</b></p>
+      <p>${cartao ? 'Cartão de crédito pelo app' : 'Pix pelo app'} · valor <b>${brl(pedido.total_cliente)}</b></p>
+      ${res !== 'aprovado' && (cartao
+        ? html`<div class="cartao-teste"><b>Cartão de teste •••• 4242</b><small>Na versão real o cliente digita o cartão numa janela segura do provedor: o VIZIN nunca vê nem guarda o número.</small></div>`
+        : html`<${QrPix} teste texto=${`00020126580014br.gov.bcb.pix0136teste-vizin-nao-pague-pedido-${pedido.codigo}5204000053039865406${pedido.total_cliente.toFixed(2)}5802BR5913VIZIN TESTE6008BRASILIA62070503***6304TEST`} />`)}
       <p class="dica">Simulador do provedor de pagamento. Nenhum dinheiro real é cobrado. A aprovação chega por um aviso (webhook) assinado e é conferida antes de liberar o pedido para a loja.</p></div>
     ${res && html`<p class=${res === 'aprovado' ? 'verde' : res === 'recusado' ? 'vermelho' : 'amarelo'}><b>${STATUS_PAGAMENTO[res]}.</b>
       ${res === 'aprovado' ? ' O pedido foi enviado para a loja.' : res === 'recusado' ? ' Você pode tentar de novo ou cancelar em Meus pedidos.' : ' O pedido só vai para a loja quando o pagamento for aprovado.'}</p>`}
     ${res !== 'aprovado' ? html`<div class="acoes">
         <button class="sec" disabled=${ocupado} onClick=${() => simular('pendente')}>Deixar pendente</button>
         <button class="perigo" disabled=${ocupado} onClick=${() => simular('recusar')}>Simular recusa</button>
-        <button class="pri" disabled=${ocupado} onClick=${() => simular('aprovar')}>Simular aprovação</button></div>`
+        <button class="pri" disabled=${ocupado} onClick=${() => simular('aprovar')}>${cartao ? 'Simular cartão aprovado' : 'Simular: paguei no banco'}</button></div>`
       : html`<button class="pri largo" onClick=${fechar}>Acompanhar pedido</button>`}
   <//>`;
 }
@@ -275,8 +284,15 @@ function CardPedidoCliente({ api, p }) {
   const idx = PASSOS.indexOf(p.status);
   const ativo = idx >= 0 && idx < 4;
   const comEntregador = ativo && p.entrega?.entregador_id;
+  const [verPix, setVerPix] = useState(false);
+  const passo = api.modo === 'demo' && api.demoProximoPasso && (ativo || p.status === 'aguardando_pagamento') ? api.demoProximoPasso(p.id) : null;
+  const entrarComo = (x) => { const eu = api.sessao(); sessionStorage.setItem('vizin-demo-voltar', JSON.stringify({ id: eu.id, nome: eu.nome.replace(/ \(.*\)/, '') })); sessionStorage.setItem('vizin-papel-' + eu.id, 'cliente'); sessionStorage.setItem('vizin-papel-' + x.usuario_id, x.papel); api.entrar(x.usuario_id); };
   return html`<article class="card-pedido">
     <header><strong>#${p.codigo} · ${p.loja_nome}</strong><span class=${'status ' + p.status}>${p.status === 'aguardando_pagamento' ? 'Aguardando pagamento' : STATUS_PEDIDO[p.status]}</span></header>
+    ${passo && html`<div class="guia-demo"><span>🧪 <b>Teste sozinho:</b> ${passo.texto}</span>${passo.usuario_id && html`<button class="sec pequeno" onClick=${() => entrarComo(passo)}>Entrar como ${passo.nome}</button>`}</div>`}
+    ${p.pix_copia && html`<div class="faixa-info">Pague por Pix direto para a loja: sem taxa. A loja confirma quando o dinheiro entrar.
+      <div class="acoes"><button class="pri pequeno" onClick=${() => setVerPix(!verPix)}>${verPix ? 'Esconder QR code' : 'Mostrar QR code do Pix'}</button></div>
+      ${verPix && html`<${QrPix} texto=${p.pix_copia} />`}</div>`}
     ${p.status === 'aguardando_pagamento' && html`<div class="faixa-info">Pagamento: ${STATUS_PAGAMENTO[p.pagamento?.status]?.toLowerCase()}. O pedido só vai para a loja depois da aprovação.
       <div class="acoes"><button class="pri pequeno" onClick=${() => setPagar(true)}>${p.pagamento?.status === 'recusado' ? 'Tentar de novo' : 'Pagar agora'}</button></div></div>`}
     ${idx >= 0 && html`<ol class="passos">${['Enviado', 'Em preparo', 'Pronto', 'A caminho', 'Entregue'].map((t, i) => html`<li class=${i <= idx ? 'on' : ''}>${t}</li>`)}</ol>`}
