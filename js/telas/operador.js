@@ -1,6 +1,6 @@
 // Operação VIZIN: indicadores do piloto, fila de intervenção, cadastros, ocorrências, zonas/regras, livro financeiro, simulador.
-import { html, useState, useEffect, brl, km, hora, minutos, tentar, Modal, Vazio, useDados, useRelogio, LinhaTempo, EMOJI_CATEGORIA } from '../ui.js?v=202612232050';
-import * as R from '../regras.js?v=202612232050';
+import { html, useState, useEffect, brl, km, hora, minutos, tentar, Modal, Vazio, useDados, useRelogio, LinhaTempo, EMOJI_CATEGORIA } from '../ui.js?v=202612232100';
+import * as R from '../regras.js?v=202612232100';
 
 export function TelaOperador({ api }) {
   const [aba, setAba] = useState('operacao');

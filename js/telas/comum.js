@@ -1,6 +1,6 @@
 // Peças usadas por cliente e entregador: chat do pedido e mapa de rastreamento.
-import { html, useState, useEffect, useRef, km, hora, tentar, Modal, Mapa, useDados, useRelogio } from '../ui.js?v=202612232050';
-import { ICONE_MODALIDADE, NOME_MODALIDADE, VELOCIDADE_KMH, GPS_ATUAL_SEG, distanciaKm, kmRestante } from '../regras.js?v=202612232050';
+import { html, useState, useEffect, useRef, km, hora, tentar, Modal, Mapa, useDados, useRelogio } from '../ui.js?v=202612232100';
+import { ICONE_MODALIDADE, NOME_MODALIDADE, VELOCIDADE_KMH, GPS_ATUAL_SEG, distanciaKm, kmRestante } from '../regras.js?v=202612232100';
 
 // ---------- chat cliente ↔ entregador ------------------------------------------------
 export function Chat({ api, pedido, fechar }) {

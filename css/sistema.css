@@ -304,3 +304,64 @@
   .vz { --vidro-caixa: linear-gradient(160deg, rgba(22, 38, 62, .92), rgba(16, 29, 50, .92)); }
 }
 .mp-caixa { border-color: color-mix(in srgb, #00b1ea 40%, var(--vidro-aro)) !important; } .mp-vantagens { margin: .4rem 0 .6rem 1.1rem; display: grid; gap: .25rem; font-size: .88rem; color: var(--texto-2); }
+
+/* ===================== PASSO A PASSO POR PERFIL ===================== */
+.guia-botao { position: fixed; right: 18px; bottom: 18px; z-index: 900; display: inline-flex; align-items: center; gap: .45rem; padding: .65em 1.1em; border-radius: 999px;
+  font: 600 .88rem/1 inherit; color: var(--texto); background: var(--vidro); border: 1px solid var(--vidro-aro); box-shadow: var(--vidro-sombra);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); cursor: pointer; transition: transform .25s, border-color .25s; }
+.guia-botao:hover { transform: translateY(-2px); border-color: var(--acento); }
+.vz-sistema .rodape { padding-bottom: 4.5rem; }
+.vz-sistema .modal.guia { width: min(960px, 100%); max-height: min(88vh, 820px); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.guia-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.3rem 1.5rem .9rem; }
+.guia-cab h3 { margin: .15rem 0 .2rem; font-size: 1.35rem; }
+.guia-cab p { margin: 0; color: var(--texto-2); font-size: .92rem; }
+.guia-rotulo { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--acento-txt, var(--acento)); }
+.guia-barra { height: 3px; margin: 0 1.5rem; border-radius: 3px; background: var(--vidro-interno); overflow: hidden; }
+.guia-barra i { display: block; height: 100%; background: var(--acento); transition: width .35s ease; }
+.guia-corpo { display: grid; grid-template-columns: 250px 1fr; gap: 1.2rem; padding: 1rem 1.5rem; min-height: 0; flex: 1; overflow: hidden; }
+.guia-indice { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding-right: .3rem; }
+.guia-indice button { display: flex; align-items: center; gap: .55rem; text-align: left; padding: .5rem .6rem; border-radius: 10px; border: 0; background: none; color: var(--texto-2); font-size: .84rem; cursor: pointer; }
+.guia-indice button span { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: .72rem; font-weight: 700; background: var(--vidro-interno); border: 1px solid var(--vidro-aro); }
+.guia-indice button.on { background: var(--vidro-interno); color: var(--texto); font-weight: 600; }
+.guia-indice button.on span { background: var(--acento); color: #101D32; border-color: var(--acento); }
+.guia-indice button.feito span { color: var(--acento-txt, var(--acento)); }
+.guia-conteudo { overflow-y: auto; padding-right: .4rem; animation: guia-entra .3s ease; }
+@keyframes guia-entra { from { opacity: 0; transform: translateY(6px); } }
+.guia-passo + .guia-passo { margin-top: 1.4rem; padding-top: 1.4rem; border-top: 1px solid var(--vidro-aro); }
+.guia-passo-topo { display: flex; align-items: center; gap: .8rem; margin-bottom: .6rem; }
+.guia-passo-topo small { color: var(--texto-2); font-size: .75rem; font-weight: 600; }
+.guia-passo-topo h4 { margin: .1rem 0 0; font-size: 1.2rem; }
+.guia-icone { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; font-size: 1.5rem; background: var(--vidro-interno); border: 1px solid var(--vidro-aro); }
+.guia-texto { font-size: 1rem; line-height: 1.55; margin: 0 0 .7rem; }
+.guia-itens { display: grid; gap: .5rem; margin: 0 0 .8rem; padding: 0; list-style: none; }
+.guia-itens li { position: relative; padding-left: 1.5rem; line-height: 1.5; font-size: .94rem; }
+.guia-itens li::before { content: ''; position: absolute; left: .35rem; top: .6em; width: 7px; height: 7px; border-radius: 50%; background: var(--acento); }
+.guia-dica, .guia-atencao { margin: .5rem 0 0; padding: .65rem .8rem; border-radius: 12px; font-size: .9rem; line-height: 1.5; }
+.guia-dica { background: color-mix(in srgb, var(--acento) 11%, transparent); border: 1px solid color-mix(in srgb, var(--acento) 35%, transparent); }
+.guia-atencao { background: rgba(245, 197, 66, .1); border: 1px solid rgba(245, 197, 66, .4); }
+.guia-duvidas { display: grid; gap: .5rem; }
+.guia-duvidas details { border: 1px solid var(--vidro-aro); border-radius: 12px; background: var(--vidro-interno); padding: .1rem .9rem; }
+.guia-duvidas summary { cursor: pointer; padding: .65rem 0; font-weight: 600; font-size: .94rem; }
+.guia-duvidas details p { margin: 0 0 .75rem; color: var(--texto-2); line-height: 1.5; font-size: .92rem; }
+.guia-rodape { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1.5rem 1.2rem; border-top: 1px solid var(--vidro-aro); }
+.guia-rodape .acoes { display: flex; gap: .5rem; margin: 0; }
+@media (max-width: 760px) {
+  .vz-sistema .modal.guia { max-height: 92vh; }
+  .guia-fundo { padding: .5rem; align-items: end; }
+  .guia-cab { padding: 1rem 1rem .7rem; } .guia-cab h3 { font-size: 1.15rem; }
+  .guia-barra { margin: 0 1rem; }
+  .guia-corpo { grid-template-columns: 1fr; padding: .9rem 1rem; }
+  .guia-indice { display: none; }
+  .guia-rodape { flex-direction: column-reverse; align-items: stretch; padding: .8rem 1rem 1rem; }
+  .guia-rodape .acoes { display: grid; grid-template-columns: 1fr 1fr; }
+  .guia-botao { right: 12px; bottom: 12px; padding: .6em .95em; font-size: .82rem; }
+}
+.vz-sistema .guia-passo-topo h4 { display: block; margin: .1rem 0 0; text-transform: none; letter-spacing: -.01em; color: var(--texto); font-size: 1.2rem; font-weight: 700; }
+.vz-sistema .guia-passo-topo h4::before, .vz-sistema .guia-passo-topo h4::after { content: none; display: none; }
+.vz-sistema .modal.guia { background: var(--grao), linear-gradient(160deg, rgba(24, 40, 66, .9), rgba(11, 21, 38, .86)); }
+[data-tema='claro'] .vz-sistema .modal.guia { background: var(--grao), linear-gradient(160deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .9)); }
+.guia-fundo { background: rgba(6, 12, 22, .55); }
+/* janelas (modais) moram dentro de .conteudo, que tem z-index 1: com uma aberta, a área sobe acima do topo fixo
+   (antes o topo cobria o cabeçalho de qualquer janela no celular: checkout, pagamento, chat, passo a passo) */
+.vz-sistema .conteudo:has(.modal-fundo) { z-index: 700; }
+@media (max-width: 760px) { .vz-sistema .modal.guia { max-height: calc(100dvh - 1rem); } }

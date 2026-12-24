@@ -1,6 +1,6 @@
-import { html, useState, useEffect, useMemo, brl, km, hora, tentar, aviso, Modal, Foto, Vazio, Mapa, useDados, EMOJI_CATEGORIA, LinhaTempo, QrPix } from '../ui.js?v=202612232050';
-import { STATUS_PEDIDO, STATUS_ENTREGA, METODOS, OCORRENCIAS, NOME_MODALIDADE, ICONE_MODALIDADE, RESTRICOES, STATUS_PAGAMENTO, ehOnline, rotaReal, normalizarNome } from '../regras.js?v=202612232050';
-import { Chat, BotaoChat, Rastreio } from './comum.js?v=202612232050';
+import { html, useState, useEffect, useMemo, brl, km, hora, tentar, aviso, Modal, Foto, Vazio, Mapa, useDados, EMOJI_CATEGORIA, LinhaTempo, QrPix } from '../ui.js?v=202612232100';
+import { STATUS_PEDIDO, STATUS_ENTREGA, METODOS, OCORRENCIAS, NOME_MODALIDADE, ICONE_MODALIDADE, RESTRICOES, STATUS_PAGAMENTO, ehOnline, rotaReal, normalizarNome } from '../regras.js?v=202612232100';
+import { Chat, BotaoChat, Rastreio } from './comum.js?v=202612232100';
 
 export function TelaCliente({ api, usuario }) {
   const [aba, setAba] = useState('lojas');

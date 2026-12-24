@@ -1,15 +1,16 @@
-import { html, render, useState, useEffect, useRef, tentar, aviso, Avisos } from './ui.js?v=202612232050';
-import { api } from './api/index.js?v=202612232050';
-import { Logo } from './logo.js?v=202612232050';
-import { BotaoTema } from './tema.js?v=202612232050';
-import { useLuz, reduzMovimento, ativarBrilhoBotoes, FundoGrade } from './efeitos.js?v=202612232050';
-import { focoLiquido } from './foco.js?v=202612232050';
-import { BETA } from './config.js?v=202612232050';
-import { Inicio } from './telas/inicio.js?v=202612232050';
-import { TelaCliente } from './telas/cliente.js?v=202612232050';
-import { TelaParceiro } from './telas/parceiro.js?v=202612232050';
-import { TelaEntregador } from './telas/entregador.js?v=202612232050';
-import { TelaOperador } from './telas/operador.js?v=202612232050';
+import { html, render, useState, useEffect, useRef, tentar, aviso, Avisos } from './ui.js?v=202612232100';
+import { api } from './api/index.js?v=202612232100';
+import { Logo } from './logo.js?v=202612232100';
+import { BotaoTema } from './tema.js?v=202612232100';
+import { useLuz, reduzMovimento, ativarBrilhoBotoes, FundoGrade } from './efeitos.js?v=202612232100';
+import { focoLiquido } from './foco.js?v=202612232100';
+import { BETA } from './config.js?v=202612232100';
+import { Inicio } from './telas/inicio.js?v=202612232100';
+import { TelaCliente } from './telas/cliente.js?v=202612232100';
+import { TelaParceiro } from './telas/parceiro.js?v=202612232100';
+import { TelaEntregador } from './telas/entregador.js?v=202612232100';
+import { TelaOperador } from './telas/operador.js?v=202612232100';
+import { Guia } from './guia.js?v=202612232100';
 
 await api.iniciar();
 // Em produção quem roda isto é o pg_cron (processar_ofertas a cada minuto)
@@ -106,6 +107,7 @@ function Sistema({ usuario }) {
       ${papel === 'parceiro' && html`<${TelaParceiro} api=${api} usuario=${usuario} />`}
       ${papel === 'entregador' && html`<${TelaEntregador} api=${api} usuario=${usuario} />`}
       ${papel === 'operador' && usuario.papeis.includes('operador') && html`<${TelaOperador} api=${api} />`}
+      ${(papel !== 'operador' || usuario.papeis.includes('operador')) && html`<${Guia} papel=${papel} usuario=${usuario} />`}
     </main>
     ${api.modo === 'demo' && html`<footer class="rodape">
       Modo demonstração: os dados ficam neste navegador. Abra outra aba com outro usuário para ver o pedido andar em tempo real.

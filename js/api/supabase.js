@@ -3,8 +3,8 @@
 // Modo produção: Supabase (Postgres + PostGIS + Auth + Storage + Realtime).
 // Mesma interface de demo.js. Toda regra de dinheiro e de aceite roda no banco (RPCs de 002_funcoes.sql).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=202612232050';
-import * as R from '../regras.js?v=202612232050';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=202612232100';
+import * as R from '../regras.js?v=202612232100';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const ouvintes = new Set();
