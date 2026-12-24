@@ -3,8 +3,8 @@
 // BroadcastChannel avisa as outras abas (tempo real). Mesma interface de api/supabase.js.
 // As regras de estado espelham supabase/migrations/002_regras.sql.
 
-import * as R from '../regras.js?v=202612232130';
-import { PAGAMENTO_TESTE } from '../config.js?v=202612232130';
+import * as R from '../regras.js?v=202612232152';
+import { PAGAMENTO_TESTE } from '../config.js?v=202612232152';
 
 const DB = 'vizin-demo';
 const CANAL = new BroadcastChannel('vizin-demo');

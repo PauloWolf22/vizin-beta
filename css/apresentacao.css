@@ -304,13 +304,13 @@ h3 { margin: 0; font-size: clamp(1rem, 1.3vw, 1.2rem); }
 .btn-lima:hover, .btn-vidro:hover { transform: translateY(-2px); }
 
 /* ---------- telas baixas (notebook) ---------- */
-@media (max-height: 760px) and (min-width: 901px) {
+@media screen and (max-height: 760px) and (min-width: 901px) {
   .fluxo li p, .grade-6 p, .passos-4 p { font-size: .8rem; }
   .lista { gap: .45rem; } .cartao p { font-size: .86rem; }
 }
 
 /* ---------- celular e tablet em pé ---------- */
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   .ap-secao, .ap-pontos, #cheia { display: none; }
   .ap-btn { width: 36px; height: 36px; }
   .conteudo { justify-content: flex-start; padding: 84px 22px 28px; }
@@ -356,7 +356,7 @@ h3 { margin: 0; font-size: clamp(1rem, 1.3vw, 1.2rem); }
   .s > .fundo .foto, .piloto { background-position: 62% center; -webkit-mask-position: 62% center; mask-position: 62% center; }
   .veu-lateral, .veu-final, .veu-total { background: linear-gradient(180deg, rgba(8, 15, 28, .9), rgba(8, 15, 28, .82)); }
 }
-@media (max-width: 900px) and (max-height: 700px) {
+@media screen and (max-width: 900px) and (max-height: 700px) {
   .grade-6 p, .passos-4 p, .fluxo li p { display: none; }
 }
 
@@ -364,3 +364,62 @@ h3 { margin: 0; font-size: clamp(1rem, 1.3vw, 1.2rem); }
   .rv { transition-duration: .01s; transition-delay: 0s; }
   .s-ape.ativo .rota-ape, .s-cliente.ativo .cel-pino, .dica-rolar i::after { animation: none; }
 }
+
+/* ========== versão PDF interativa (apresentacao.html?pdf) ==========
+   Uma página 1600×900 por slide, animações no estado final, vidro sem backdrop-filter (no PDF ele vira imagem
+   pesada) e navegação clicável em cada página. */
+@page { size: 1600px 900px; margin: 0; }
+.modo-pdf, .modo-pdf body { height: auto; overflow: visible; touch-action: auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.modo-pdf .ap, .modo-pdf .ap-palco { position: static; overflow: visible; }
+.modo-pdf .ap-topo, .modo-pdf .ap-progresso, .modo-pdf .ap-pontos, .modo-pdf .dica-rolar, .modo-pdf .sombra-saida { display: none !important; }
+.modo-pdf .s { position: relative; width: 1600px; height: 900px; visibility: visible; transform: none !important; break-after: page; page-break-after: always; break-inside: avoid; }
+.modo-pdf .s:last-child { break-after: auto; page-break-after: auto; }
+.modo-pdf .s > .fundo, .modo-pdf .pz, .modo-pdf [data-m] { transform: none !important; }
+.modo-pdf .conteudo { opacity: 1 !important; }
+.modo-pdf *, .modo-pdf *::before, .modo-pdf *::after { animation: none !important; transition: none !important; }
+.modo-pdf .rv { opacity: 1; transform: none; }
+.modo-pdf .fluxo-linha path, .modo-pdf .cel-rota { stroke-dashoffset: 0; }
+.modo-pdf .barra-comp i { width: var(--w); }
+.modo-pdf .cel-pino { offset-distance: 58%; }
+.modo-pdf .cartao, .modo-pdf .pilar, .modo-pdf .stats > div, .modo-pdf .fluxo li, .modo-pdf .lista, .modo-pdf .vantagens > div, .modo-pdf .no,
+.modo-pdf .formas span, .modo-pdf .grade-6 article, .modo-pdf .tabela, .modo-pdf .conta-economia, .modo-pdf .plano, .modo-pdf .garantias > div,
+.modo-pdf .passos-4 article, .modo-pdf .capa-selos span, .modo-pdf .modais span, .modo-pdf .mock-flutua, .modo-pdf .mock-janela, .modo-pdf .btn-vidro {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  background: linear-gradient(160deg, rgba(38, 54, 74, .78), rgba(20, 32, 52, .72));
+}
+.modo-pdf .s-entregador .vantagens > div, .modo-pdf .s-solucao .pilar, .modo-pdf .s-fundador .plano, .modo-pdf .s-fundador .garantias > div,
+.modo-pdf .s-capa .capa-selos span, .modo-pdf .s-entregador .modais span { background: linear-gradient(160deg, rgba(24, 38, 60, .86), rgba(12, 22, 40, .82)); }
+
+.pdf-topo { position: absolute; z-index: 50; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 18px; padding: 22px 96px;
+  background: linear-gradient(180deg, rgba(8, 15, 28, .6), rgba(8, 15, 28, 0)); }
+.pdf-marca svg { height: 26px; width: auto; color: var(--branco); }
+.pdf-secao { font-size: .78rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--texto-2); }
+.pdf-ctrl { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.pdf-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; font-size: .8rem; font-weight: 600; text-decoration: none;
+  color: var(--branco); background: rgba(16, 29, 50, .75); border: 1px solid var(--vidro-aro); }
+.pdf-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pdf-btn.off { opacity: .35; }
+.pdf-ctrl > .pdf-btn:last-child { background: var(--lima); color: var(--navy); border-color: var(--lima); }
+.pdf-num { font-size: .85rem; color: var(--texto-3); font-variant-numeric: tabular-nums; padding: 0 6px; }
+.pdf-num b { color: var(--branco); }
+.pdf-pontos { position: absolute; z-index: 50; right: 28px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
+.pdf-pontos a { display: block; width: 14px; height: 14px; border-radius: 50%; border: 4px solid transparent; background: rgba(244, 247, 242, .3); background-clip: padding-box; }
+.pdf-pontos a.on { background-color: var(--lima); }
+
+.sumario-lista { list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-flow: column; grid-template-rows: repeat(7, auto); gap: 10px 18px; }
+.sumario-lista a { display: flex; align-items: center; gap: 16px; padding: 12px 18px; border-radius: 16px; text-decoration: none;
+  background: linear-gradient(160deg, rgba(38, 54, 74, .7), rgba(20, 32, 52, .6)); border: 1px solid var(--vidro-aro); }
+.sumario-lista .n { font-size: 1.5rem; font-weight: 800; letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 1.2px var(--lima); min-width: 40px; }
+.sumario-lista b { display: block; font-size: 1rem; }
+.sumario-lista small { color: var(--texto-2); font-size: .82rem; }
+.s-sumario .conteudo { justify-content: center; }
+.pdf-marcador { position: absolute; left: 0; top: 0; margin: 0; font-size: 2px; line-height: 1; color: transparent; pointer-events: none; }
+/* Fotos com véu: no PDF a foto e o véu viram um JPEG só (montado em canvas pelo modoPdf). Os véus em gradiente sobre foto
+   o Edge grava como "ShadingType 1", que o pdf.js (Firefox e vários celulares) pinta de rosa. */
+.pdf-foto { position: absolute; inset: 0; z-index: 1; background: center / 100% 100% no-repeat; }
+.modo-pdf .s.com-foto-pdf > .fundo, .modo-pdf .s.com-foto-pdf .veu-capa, .modo-pdf .s.com-foto-pdf .veu-lateral, .modo-pdf .s.com-foto-pdf .veu-total,
+.modo-pdf .s.com-foto-pdf .veu-final, .modo-pdf .s.com-foto-pdf .camada-piloto { display: none; }
+.modo-pdf .luz { filter: none; opacity: .45; }
+.modo-pdf .s.com-foto-pdf .camada-marca { display: none; }
+.modo-pdf .pdf-topo { background: none; }
+.modo-pdf .luz { filter: none; opacity: .55; background-size: 100% 100% !important; }

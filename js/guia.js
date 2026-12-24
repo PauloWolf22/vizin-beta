@@ -1,8 +1,8 @@
 // VIZIN · Passo a passo de cada perfil (cliente, loja, entregador, operação).
 // Aparece sozinho na PRIMEIRA vez que a pessoa entra na aba dela; depois fica no botão "Como funciona".
 // Os números vêm das regras da zona (regras.js), então o guia nunca contradiz o app.
-import { html, useState, useEffect } from './ui.js?v=202612232130';
-import { REGRAS_PADRAO as R } from './regras.js?v=202612232130';
+import { html, useState, useEffect } from './ui.js?v=202612232152';
+import { REGRAS_PADRAO as R } from './regras.js?v=202612232152';
 
 const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const n = (v) => v.toLocaleString('pt-BR');
