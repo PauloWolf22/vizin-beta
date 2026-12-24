@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>VIZIN — Apresentação comercial</title>
+<meta name="description" content="VIZIN: o delivery do próprio bairro. Lojas locais e vizinhos que entregam, a pé, de bike, moto ou carro." />
+<meta property="og:title" content="VIZIN — Apresentação comercial" />
+<meta property="og:image" content="img/og.jpg" />
+<link rel="icon" href="img/simbolo.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" />
+<link rel="preload" as="image" href="img/entregador-bag.jpg" />
+<link rel="stylesheet" href="css/apresentacao.css" />
+</head>
+<body>
+<!-- ======================================================================
+     VIZIN · Apresentação comercial com transições em parallax.
+     Navegação: rolagem, setas, espaço, PageUp/PageDown, deslizar no celular,
+     pontos à direita. F = tela cheia. O endereço guarda o slide (#5).
+     ====================================================================== -->
+<div class="ap" id="ap">
+
+  <header class="ap-topo">
+    <a class="ap-marca" href="./" title="Abrir o site da VIZIN">
+      <svg viewBox="280 395 2015 710" aria-label="VIZIN" role="img"><g transform="translate(290 403) scale(0.4964) translate(-275 -270)"><path fill="currentColor" d="M300 422H640Q615 480 612 552H478L965 1397L1453 552H1313Q1310 480 1283 422H1625Q1665 430 1650 470L995 1605Q965 1640 935 1605L282 470Q270 432 300 422Z"/><path fill="#B8F34A" fill-rule="evenodd" d="M693 736A311 311 0 1 1 1231 736L962 1200ZM826 603a137 137 0 1 0 274 0a137 137 0 1 0-274 0Z"/></g><path fill="currentColor" d="M1020 600H1105L1200 785L1293 600H1378L1233 878H1168Z"/><path fill="currentColor" d="M1410 600H1485V878H1410Z"/><path fill="currentColor" d="M1530 600H1802V648L1640 812H1802V878H1530V828L1692 662H1530Z"/><path fill="currentColor" d="M1846 600H1922V878H1846Z"/><path fill="currentColor" d="M1970 600H2035L2205 770V600H2282V878H2218L2018 708V878H1970Z"/></svg>
+    </a>
+    <span class="ap-secao" id="secao">Apresentação comercial</span>
+    <div class="ap-ctrl">
+      <span class="ap-contador"><b id="atual">01</b> / <span id="total">14</span></span>
+      <button class="ap-btn" id="ant" aria-label="Slide anterior"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="ap-btn" id="prox" aria-label="Próximo slide"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="ap-btn" id="cheia" aria-label="Tela cheia (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </header>
+  <div class="ap-progresso"><i id="barra"></i></div>
+  <nav class="ap-pontos" id="pontos" aria-label="Slides"></nav>
+
+  <main class="ap-palco" id="palco">
+
+    <!-- 01 · CAPA ============================================================ -->
+    <section class="s s-capa escuro" data-titulo="Capa">
+      <div class="fundo"><div class="foto" style="background-image:url(img/entregador-bag.jpg)"></div></div>
+      <div class="camada-marca pz" data-d="0.5"><span data-m="-10">vizin</span></div>
+      <div class="camada-piloto pz" data-d="1.3"><div class="piloto" data-m="7"></div></div>
+      <div class="veu-capa"></div>
+      <div class="conteudo capa-texto">
+        <span class="rotulo rv" style="--k:0">Apresentação comercial · Taguatinga Norte · 2026</span>
+        <h1 class="rv" style="--k:1">Seu bairro<br /><span class="suave">em movimento.</span></h1>
+        <p class="lead rv" style="--k:2">O delivery do próprio bairro: as lojas que você já conhece e os vizinhos que entregam, <b>a pé</b>, de bike, moto ou carro.</p>
+        <div class="capa-selos rv" style="--k:3"><span>Quem está perto leva</span><span>Dinheiro direto na loja</span><span>0% de comissão no piloto</span></div>
+      </div>
+      <div class="dica-rolar rv" style="--k:5"><i></i>Role, deslize ou use as setas</div>
+    </section>
+
+    <!-- 02 · PROBLEMA ======================================================== -->
+    <section class="s s-problema" data-titulo="O problema">
+      <div class="fundo"><div class="grade-fundo"></div><div class="luz l1"></div></div>
+      <div class="conteudo">
+        <span class="rotulo rv" style="--k:0">O problema</span>
+        <h2 class="rv" style="--k:1">O comércio do bairro paga caro<br /><span class="suave">para vender perto de casa.</span></h2>
+        <div class="cartoes-3 pz" data-d="0.9">
+          <article class="cartao rv" style="--k:2">
+            <strong class="numero"><span data-conta="12">0</span>% a <span data-conta="26">0</span>%</strong>
+            <h3>de cada pedido</h3>
+            <p>vai para comissão e taxa de pagamento nos grandes aplicativos de entrega.*</p>
+          </article>
+          <article class="cartao rv" style="--k:3">
+            <strong class="numero icone-num"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></strong>
+            <h3>Entregador vem de longe</h3>
+            <p>A rede foi feita para a cidade inteira, não para a sua rua. O cliente espera mais por um pedido que está a duas quadras.</p>
+          </article>
+          <article class="cartao rv" style="--k:4">
+            <strong class="numero icone-num"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><path d="M16 4.5a3 3 0 0 1 0 6M18.5 14c1.4.8 2.2 2.6 2.5 5"/></svg></strong>
+            <h3>O cliente vira do app</h3>
+            <p>Quem compra conhece a marca da plataforma. A relação com o freguês do bairro, que é o maior patrimônio da loja, se perde.</p>
+          </article>
+        </div>
+        <p class="nota rv" style="--k:5">* Faixa de referência dos planos públicos dos maiores apps do país em 2026 (comissão + taxa de pagamento online). Varia conforme o contrato.</p>
+      </div>
+    </section>
+
+    <!-- 03 · SOLUÇÃO ========================================================= -->
+    <section class="s s-solucao escuro" data-titulo="A solução">
+      <div class="fundo"><div class="foto" style="background-image:url(img/comercio.jpg)"></div></div>
+      <div class="veu-lateral"></div>
+      <div class="conteudo">
+        <span class="rotulo rv" style="--k:0">A solução</span>
+        <h2 class="rv" style="--k:1">VIZIN: o delivery<br /><span class="suave">do próprio bairro.</span></h2>
+        <p class="lead rv" style="--k:2">Uma plataforma que junta as lojas do bairro, os moradores que querem entregar e os clientes que moram perto. Tudo num app só, com regras claras para todo mundo.</p>
+        <div class="pilares pz" data-d="1">
+          <div class="pilar rv" style="--k:3"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 9.5V20h16V9.5M3 4h18l-1.5 5.5a2.5 2.5 0 0 1-4.75 0 2.5 2.5 0 0 1-4.75 0 2.5 2.5 0 0 1-4.75 0zM10 20v-5h4v5"/></svg></span><b>Lojas do bairro</b><small>Vitrine só com quem entrega na sua rua</small></div>
+          <div class="pilar rv" style="--k:4"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.6"/><path d="M10 21l2-6 2.5 2.5V21M9.5 11.5L11 8l3 1.5 2 3M11 8l-1.5 6.5L7 21"/></svg></span><b>Vizinhos que entregam</b><small>A pé, de bike, moto ou carro</small></div>
+          <div class="pilar rv" style="--k:5"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/></svg></span><b>Dinheiro direto na loja</b><small>A VIZIN não segura o seu dinheiro</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · DIFERENCIAL A PÉ ================================================ -->
+    <section class="s s-ape" data-titulo="Diferencial: a pé">
+      <div class="fundo"><div class="ruas"></div><div class="luz l2"></div></div>
+      <div class="ape-pegadas pz" data-d="1.6" aria-hidden="true">
+        <svg viewBox="0 0 600 600"><path class="rota-ape" d="M40 560 C 160 470, 120 360, 250 320 S 430 250, 470 140 S 540 60, 570 40" /></svg>
+        <span class="pino-ape" data-m="12"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.6"/><path d="M10 21l2-6 2.5 2.5V21M9.5 11.5L11 8l3 1.5 2 3M11 8l-1.5 6.5L7 21"/></svg></span>
+      </div>
+      <div class="conteudo">
+        <span class="rotulo rv" style="--k:0">O diferencial que ninguém tem</span>
+        <h2 class="rv grande" style="--k:1">Quem está perto<br /><span class="lima">leva.</span></h2>
+        <p class="lead rv" style="--k:2">Na VIZIN, o morador do bairro pode entregar <b>a pé</b>. Pedidos leves e próximos vão com quem está a poucas quadras. Isso significa mais entregadores disponíveis, entrega mais rápida e renda que fica no bairro.</p>
+        <div class="stats rv" style="--k:3">
+          <div><strong>até <span data-conta="2">0</span> km</strong><small>de rota pela rua</small></div>
+          <div><strong>até <span data-conta="8">0</span> kg</strong><small>por pedido</small></div>
+          <div><strong><span data-conta="0">0</span> veículo</strong><small>necessário para entregar</small></div>
+        </div>
+        <p class="nota rv" style="--k:4">Só em pedidos pagos pelo app e com entregador aprovado: quem entrega a pé não carrega dinheiro nem maquininha. Tudo conferido pelo sistema, não na confiança.</p>
+      </div>
+    </section>
+
+    <!-- 05 · COMO FUNCIONA =================================================== -->
+    <section class="s s-fluxo" data-titulo="Como funciona">
+      <div class="fundo"><div class="grade-fundo"></div><div class="luz l3"></div></div>
+      <div class="conteudo largo">
+        <span class="rotulo rv" style="--k:0">Como funciona</span>
+        <h2 class="rv" style="--k:1">Do pedido à porta <span class="suave">em 6 passos.</span></h2>
+        <div class="fluxo pz" data-d="0.8">
+          <svg class="fluxo-linha" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M20 20 H1180" /></svg>
+          <ol>
+            <li class="rv" style="--k:2"><span class="n">1</span><b>O cliente pede</b><p>Escolhe na vitrine as lojas que entregam na rua dele.</p></li>
+            <li class="rv" style="--k:3"><span class="n">2</span><b>Paga como preferir</b><p>Pix ou cartão no app, Pix direto para a loja, dinheiro ou maquininha.</p></li>
+            <li class="rv" style="--k:4"><span class="n">3</span><b>A loja aceita</b><p>Informa a previsão de preparo e marca "Pronto" quando embalar.</p></li>
+            <li class="rv" style="--k:5"><span class="n">4</span><b>O mais perto recebe</b><p>A oferta vai para os 3 entregadores mais próximos que podem levar.</p></li>
+            <li class="rv" style="--k:6"><span class="n">5</span><b>Retira e leva</b><p>O cliente acompanha no mapa, ao vivo, e conversa pelo chat.</p></li>
+            <li class="rv" style="--k:7"><span class="n">6</span><b>Entrega com código</b><p>Sem os 4 dígitos do cliente a entrega não fecha. Segurança para todos.</p></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 · PARA A LOJA ===================================================== -->
+    <section class="s s-loja" data-titulo="Para a loja">
+      <div class="fundo"><div class="luz l1"></div><div class="grade-fundo"></div></div>
+      <div class="conteudo duas">
+        <div>
+          <span class="rotulo rv" style="--k:0">Para a loja</span>
+          <h2 class="rv" style="--k:1">Um painel completo,<br /><span class="suave">feito para o balcão.</span></h2>
+          <ul class="lista rv" style="--k:2">
+            <li><b>Pedidos em tempo real</b>: aceitar, preparar, pronto, com aviso de prazo.</li>
+            <li><b>Catálogo com as suas categorias</b>: fotos, opções (sabor, tamanho), peso e restrições.</li>
+            <li><b>Cupons</b> de desconto com validade, mínimo e limite de uso.</li>
+            <li><b>Repasses ao entregador</b> organizados: quem levou, quanto e se já foi pago.</li>
+            <li><b>Equipe com permissões</b>: dono, gerente e atendente.</li>
+            <li><b>Várias lojas</b> na mesma empresa, cada uma com as suas regras.</li>
+          </ul>
+        </div>
+        <div class="mock-painel pz" data-d="1.4">
+          <div class="mock-janela" data-m="10">
+            <div class="mock-barra"><i></i><i></i><i></i><span>Distribuidora Parceira · Pedidos</span></div>
+            <div class="kanban">
+              <div class="col"><h6>Novos <em>1</em></h6><div class="pedido novo"><b>#1042</b><span>2× Água 500 ml</span><small>Pago pelo app · Pix</small><div class="bts"><u>Aceitar</u><s>Recusar</s></div></div></div>
+              <div class="col"><h6>Em preparo <em>1</em></h6><div class="pedido"><b>#1041</b><span>Gelo 5 kg · Carvão</span><small>previsão 10 min</small></div></div>
+              <div class="col"><h6>Prontos <em>1</em></h6><div class="pedido"><b>#1040</b><span>Bombom sortido</span><small class="ape">🚶 Marta vai levar a pé</small></div></div>
+              <div class="col"><h6>Em entrega <em>1</em></h6><div class="pedido"><b>#1039</b><span>Refrigerante 2 L</span><small>🚲 Lucas · 4 min</small></div></div>
+            </div>
+          </div>
+          <div class="mock-flutua f1" data-m="22"><b>R$ 7,50</b><small>repasse ao entregador</small></div>
+          <div class="mock-flutua f2" data-m="-18"><b>Pago ✓</b><small>direto na sua conta</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 · PARA O CLIENTE ================================================== -->
+    <section class="s s-cliente" data-titulo="Para o cliente">
+      <div class="fundo"><div class="luz l2"></div></div>
+      <div class="conteudo duas inverte">
+        <div class="mock-celular pz" data-d="1.5">
+          <div class="cel" data-m="12">
+            <div class="cel-topo"><span>#1040 · Distribuidora</span><em>A caminho</em></div>
+            <div class="cel-mapa">
+              <svg viewBox="0 0 300 260" aria-hidden="true">
+                <g class="quadras"><rect x="10" y="10" width="80" height="60" rx="6"/><rect x="110" y="10" width="90" height="60" rx="6"/><rect x="220" y="10" width="70" height="60" rx="6"/><rect x="10" y="90" width="80" height="70" rx="6"/><rect x="110" y="90" width="90" height="70" rx="6"/><rect x="220" y="90" width="70" height="70" rx="6"/><rect x="10" y="180" width="80" height="70" rx="6"/><rect x="110" y="180" width="90" height="70" rx="6"/><rect x="220" y="180" width="70" height="70" rx="6"/></g>
+                <path class="cel-rota" d="M55 80 H100 V170 H210 V80 H255"/>
+                <circle class="cel-loja" cx="55" cy="80" r="9"/><circle class="cel-casa" cx="255" cy="80" r="9"/>
+                <g class="cel-pino"><circle r="13"/><text y="5" text-anchor="middle">🚶</text></g>
+              </svg>
+            </div>
+            <div class="cel-info"><b>Marta</b> está levando a pé<small>chega em ~6 min</small></div>
+            <div class="cel-codigo"><small>Código de entrega</small><b>4 8 2 7</b></div>
+          </div>
+        </div>
+        <div>
+          <span class="rotulo rv" style="--k:0">Para o cliente</span>
+          <h2 class="rv" style="--k:1">Pedir perto é<br /><span class="suave">simples e transparente.</span></h2>
+          <ul class="lista rv" style="--k:2">
+            <li><b>Vitrine do bairro</b>: só aparecem lojas que entregam no endereço dele.</li>
+            <li><b>Taxa de entrega clara</b>, calculada pela rota real e mostrada antes de pagar.</li>
+            <li><b>Rastreio ao vivo</b> no mapa, do balcão até a porta.</li>
+            <li><b>Chat com o entregador</b> sem expor o telefone de ninguém.</li>
+            <li><b>Código de entrega</b>: o pedido só é entregue para quem tem os 4 dígitos.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 · PARA O ENTREGADOR =============================================== -->
+    <section class="s s-entregador escuro" data-titulo="Para o entregador">
+      <div class="fundo"><div class="foto foto-direita" style="background-image:url(img/entregador-bag.jpg)"></div></div>
+      <div class="veu-lateral"></div>
+      <div class="conteudo">
+        <span class="rotulo rv" style="--k:0">Para o entregador</span>
+        <h2 class="rv" style="--k:1">Renda no bairro,<br /><span class="suave">sem chefe e sem meta.</span></h2>
+        <div class="vantagens rv" style="--k:2">
+          <div><strong>100%</strong><small>da taxa de entrega é do entregador (mínimo R$ 6 por corrida)</small></div>
+          <div><strong>Antes</strong><small>de aceitar ele já vê o valor, a loja e a distância</small></div>
+          <div><strong>Livre</strong><small>fica online quando quiser, sem mensalidade</small></div>
+        </div>
+        <div class="modais pz" data-d="1.2">
+          <span class="rv" style="--k:3"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.6"/><path d="M10 21l2-6 2.5 2.5V21M9.5 11.5L11 8l3 1.5 2 3M11 8l-1.5 6.5L7 21"/></svg>A pé</span>
+          <span class="rv" style="--k:4"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M5.5 17.5L9 9h6l3.5 8.5M9 9l3 8.5h-3M14 6h3"/></svg>Bicicleta</span>
+          <span class="rv" style="--k:5"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M5.5 17.5L9 9h6l3.5 8.5M9 9l3 8.5M13 2l-2 4h3l-2 4"/></svg>Bike elétrica</span>
+          <span class="rv" style="--k:6"><svg viewBox="0 0 24 24"><circle cx="5" cy="17.5" r="3"/><circle cx="19" cy="17.5" r="3"/><path d="M5 17.5h5l3-5h4l2 5M8 12.5h5M15 7.5h3l1 5"/></svg>Moto</span>
+          <span class="rv" style="--k:7"><svg viewBox="0 0 24 24"><path d="M4 16.5V12l2-5h12l2 5v4.5M4 16.5h16M6.5 19.5v-3M17.5 19.5v-3M4 12h16"/></svg>Carro</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 · PAGAMENTO ======================================================= -->
+    <section class="s s-pagamento" data-titulo="Pagamento">
+      <div class="fundo"><div class="grade-fundo"></div><div class="luz l3"></div></div>
+      <div class="conteudo largo">
+        <span class="rotulo rv" style="--k:0">Pagamento</span>
+        <h2 class="rv" style="--k:1">O dinheiro cai direto<br /><span class="suave">na conta da loja.</span></h2>
+        <div class="split pz" data-d="0.9">
+          <div class="no rv" style="--k:2"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></svg></span><b>Cliente</b><small>paga Pix ou cartão no app</small></div>
+          <svg class="seta rv" style="--k:3" viewBox="0 0 120 24"><path d="M2 12h110M100 4l12 8-12 8"/></svg>
+          <div class="no mp rv" style="--k:3"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/></svg></span><b>Mercado Pago</b><small>divide na hora (split)</small></div>
+          <div class="ramos rv" style="--k:4">
+            <div class="ramo"><svg viewBox="0 0 120 60"><path d="M2 30 C 50 30, 60 8, 112 8"/></svg><div class="no destaque"><b>Loja</b><small>recebe o pedido na própria conta</small></div></div>
+            <div class="ramo"><svg viewBox="0 0 120 60"><path d="M2 30 C 50 30, 60 52, 112 52"/></svg><div class="no"><b>VIZIN</b><small>só a comissão combinada</small></div></div>
+          </div>
+        </div>
+        <div class="formas rv" style="--k:5">
+          <span><b>Pix pelo app</b> ~0,99% · aprovado em segundos</span>
+          <span><b>Cartão pelo app</b> sem maquininha</span>
+          <span><b>Pix direto</b> QR code grátis, na chave da loja</span>
+          <span><b>Dinheiro ou maquininha</b> na entrega</span>
+        </div>
+        <p class="nota rv" style="--k:6">A VIZIN não segura dinheiro de ninguém. O entregador recebe da loja, com o repasse organizado no painel.</p>
+      </div>
+    </section>
+
+    <!-- 10 · SEGURANÇA ======================================================= -->
+    <section class="s s-seguranca" data-titulo="Segurança">
+      <div class="fundo"><div class="luz l1"></div><div class="grade-fundo"></div></div>
+      <div class="conteudo largo">
+        <span class="rotulo rv" style="--k:0">Confiança</span>
+        <h2 class="rv" style="--k:1">Segurança em cada etapa,<br /><span class="suave">não só na promessa.</span></h2>
+        <div class="grade-6 pz" data-d="0.8">
+          <article class="rv" style="--k:2"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><b>Código de entrega</b><p>Sem os 4 dígitos do cliente, a entrega não fecha.</p></article>
+          <article class="rv" style="--k:3"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><b>Entregadores aprovados</b><p>Documento, selfie e comprovante conferidos pela equipe.</p></article>
+          <article class="rv" style="--k:4"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><b>Endereço protegido</b><p>O entregador só vê o endereço do cliente depois de aceitar.</p></article>
+          <article class="rv" style="--k:5"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><b>Chat sem telefone</b><p>Cliente e entregador conversam sem expor o número.</p></article>
+          <article class="rv" style="--k:6"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 9.5h2v5M14 9.5h1.5a1.5 1.5 0 0 1 0 3H14v-3zm0 3h1.8a1.5 1.5 0 0 1 0 3H14"/></svg><b>Maioridade conferida</b><p>Bebida alcoólica só é entregue com documento de maior de 18.</p></article>
+          <article class="rv" style="--k:7"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg><b>Histórico completo</b><p>Cada pedido guarda quem fez o quê e quando.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 · COMPARATIVO ===================================================== -->
+    <section class="s s-compara" data-titulo="Comparativo">
+      <div class="fundo"><div class="luz l2"></div></div>
+      <div class="conteudo largo">
+        <span class="rotulo rv" style="--k:0">Comparativo</span>
+        <h2 class="rv" style="--k:1">Quanto fica na <span class="lima">sua</span> mão.</h2>
+        <div class="duas-compara">
+          <table class="tabela rv" style="--k:2">
+            <thead><tr><th></th><th>Grandes apps</th><th class="vz">VIZIN · fundador</th></tr></thead>
+            <tbody>
+              <tr><td>Comissão por pedido</td><td>12% a 26%*</td><td class="vz"><b>0%</b></td></tr>
+              <tr><td>Mensalidade</td><td>conforme o plano</td><td class="vz"><b>R$ 149</b> (6 meses)</td></tr>
+              <tr><td>Recebimento</td><td>repasse da plataforma em ciclos</td><td class="vz"><b>na hora</b>, na sua conta</td></tr>
+              <tr><td>Taxa de entrega</td><td>regras da plataforma</td><td class="vz"><b>100%</b> para o entregador</td></tr>
+              <tr><td>Entrega a pé por vizinhos</td><td>—</td><td class="vz"><b>Sim</b></td></tr>
+              <tr><td>Relação com o cliente</td><td>da plataforma</td><td class="vz"><b>do bairro</b></td></tr>
+            </tbody>
+          </table>
+          <div class="conta-economia pz rv" data-d="1.1" style="--k:3">
+            <small>Exemplo: loja que vende <b>R$ 20 mil/mês</b> em delivery</small>
+            <div class="barra-comp"><span>Grandes apps</span><div><i class="ruim" style="--w:100%"></i></div><b>R$ 2.400 a R$ 5.200</b></div>
+            <div class="barra-comp"><span>VIZIN fundador</span><div><i class="bom" style="--w:9%"></i></div><b>≈ R$ 350</b></div>
+            <p>R$ 149 de mensalidade + ~0,99% de Pix pelo Mercado Pago, mesmo se todo pedido fosse pago pelo app.</p>
+            <strong class="economia">Até <span data-conta="4850" data-moeda>0</span><em>/mês a mais no caixa</em></strong>
+          </div>
+        </div>
+        <p class="nota rv" style="--k:4">* Faixa de referência dos planos públicos dos maiores apps em 2026 (comissão + taxa de pagamento online). Exemplo ilustrativo: cada contrato tem as suas condições.</p>
+      </div>
+    </section>
+
+    <!-- 12 · PARCEIRO FUNDADOR =============================================== -->
+    <section class="s s-fundador escuro" data-titulo="Parceiro fundador">
+      <div class="fundo"><div class="foto" style="background-image:url(img/distribuidora.jpg)"></div></div>
+      <div class="veu-total"></div>
+      <div class="conteudo largo">
+        <span class="rotulo rv" style="--k:0">Condição de lançamento</span>
+        <h2 class="rv" style="--k:1">Seja um <span class="lima">parceiro fundador.</span></h2>
+        <div class="planos pz" data-d="0.9">
+          <article class="plano destaque rv" style="--k:2">
+            <span class="selo">Fundador · piloto de 90 dias</span>
+            <div class="preco"><small>R$</small><strong>149</strong><small>/mês</small></div>
+            <p>por 6 meses · depois, tabela vigente (referência R$ 249/mês)</p>
+            <ul>
+              <li><b>0% de comissão</b> durante o piloto</li>
+              <li><b>Implantação grátis</b>: nós cadastramos até 150 produtos a partir da sua planilha</li>
+              <li>Painel completo e vitrine da loja</li>
+              <li>Rede de entregadores do bairro, inclusive a pé</li>
+              <li>Até 3 pessoas da equipe</li>
+              <li>Suporte por WhatsApp e conversa semanal no piloto</li>
+            </ul>
+          </article>
+          <div class="garantias rv" style="--k:3">
+            <div><b>Sem fidelidade longa</b><small>encerre com 30 dias de aviso</small></div>
+            <div><b>Seus dados são seus</b><small>exportados em planilha quando quiser</small></div>
+            <div><b>Segunda loja</b><small>+R$ 49/mês na mesma empresa</small></div>
+            <div><b>Taxa de entrega</b><small>paga pelo cliente (ou pela loja, se quiser oferecer frete grátis)</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13 · IMPLANTAÇÃO ===================================================== -->
+    <section class="s s-implanta" data-titulo="Implantação">
+      <div class="fundo"><div class="grade-fundo"></div><div class="luz l3"></div></div>
+      <div class="conteudo largo">
+        <span class="rotulo rv" style="--k:0">Implantação</span>
+        <h2 class="rv" style="--k:1">Sua loja no ar <span class="suave">em 4 passos.</span></h2>
+        <div class="passos-4 pz" data-d="1">
+          <article class="rv" style="--k:2"><span class="n">01</span><b>Conversa de 20 minutos</b><p>Entendemos como a sua loja vende hoje: horários, produtos, quem entrega.</p></article>
+          <article class="rv" style="--k:3"><span class="n">02</span><b>Catálogo pronto</b><p>Você manda a planilha. Nós cadastramos produtos, fotos, categorias e opções.</p></article>
+          <article class="rv" style="--k:4"><span class="n">03</span><b>Conecta e configura</b><p>Conecte o Mercado Pago com um clique e ajuste horários, raio e formas de pagamento.</p></article>
+          <article class="rv" style="--k:5"><span class="n">04</span><b>Loja no ar</b><p>Clientes do bairro já podem pedir. Acompanhamos junto, toda semana, durante o piloto.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14 · FECHAMENTO ====================================================== -->
+    <section class="s s-final escuro" data-titulo="Vamos começar">
+      <div class="fundo"><div class="foto foto-direita" style="background-image:url(img/entregador-bag.jpg)"></div></div>
+      <div class="veu-final"></div>
+      <div class="conteudo final">
+        <span class="rotulo rv" style="--k:0">Vamos começar?</span>
+        <h2 class="rv grande" style="--k:1">Coloque o seu bairro<br /><span class="lima">em movimento.</span></h2>
+        <p class="lead rv" style="--k:2">Teste agora a versão beta: entre como cliente, como loja e como entregador e veja um pedido andar do começo ao fim.</p>
+        <div class="final-cta rv" style="--k:3">
+          <div class="qr" id="qr" aria-label="QR code da versão de teste"></div>
+          <div>
+            <a class="btn-lima" href="./#/teste" target="_blank" rel="noopener">Abrir a versão de teste</a>
+            <a class="btn-vidro" href="./" target="_blank" rel="noopener">Conhecer o site</a>
+            <small>Aponte a câmera do celular para o QR code.</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+<script src="js/apresentacao.js"></script>
+</body>
+</html>
